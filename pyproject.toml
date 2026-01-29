@@ -1,0 +1,52 @@
+[tool.poetry]
+name = "ralph-orchestrator"
+version = "0.3.0"
+description = "AI coding assistant loop orchestrator"
+authors = ["Ralph Genesis Team"]
+readme = "README.md"
+packages = [{include = "ralph"}]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+typer = "^0.21.1"
+pyyaml = "^6.0"
+rich = "^13.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0"
+pytest-cov = "^4.0"
+mypy = "^1.0"
+ruff = "^0.1"
+types-PyYAML = "^6.0"
+
+[tool.poetry.scripts]
+ralph = "ralph.adapters.cli.typer_app:app"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM"]
+ignore = [
+    "E501",   # Line length handled by formatter
+    "B008",   # Function calls in argument defaults (needed for Typer)
+    "UP036",  # Version block check - we want the runtime check
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short"

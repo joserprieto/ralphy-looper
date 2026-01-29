@@ -1,0 +1,38 @@
+# Demo Project - Ralph Orchestrator Example
+version: "1.0.0"
+
+project:
+  name: "demo-todo-app"
+  description: "Demo project to test Ralph Orchestrator"
+
+orchestrator:
+  max_iterations: 5
+  completion_signal: "LOOP_COMPLETE"
+  phase_completion_signal: "PHASE_COMPLETE"
+
+backend:
+  name: "claude"
+  command: "cat"
+  flags: []
+
+paths:
+  prompts_dir: "prompts"
+  state_dir: "state"
+  output_dir: "output"
+  logs_dir: "logs"
+
+phases:
+  - id: "phase-01"
+    name: "Requirements Analysis"
+    prompt: "prompts/phase-01-requirements.md"
+    max_iterations: 2
+
+  - id: "phase-02"
+    name: "Technical Design"
+    prompt: "prompts/phase-02-design.md"
+    max_iterations: 2
+
+  - id: "phase-03"
+    name: "Implementation"
+    prompt: "prompts/phase-03-implementation.md"
+    max_iterations: 3
