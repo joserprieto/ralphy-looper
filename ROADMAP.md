@@ -58,6 +58,24 @@ Development roadmap for Ralph Orchestrator.
   - Phase grouping with visual separators
   - Real-time updates during execution
 
+### v0.7.0 - Subagent Support
+
+- [ ] **Enable subagent spawning** - Allow Claude to use Task tool in headless mode
+  - Add `--allowedTools` parameter to claude invocation
+  - Include `Task` in allowed tools by default
+  - Configurable via `ralph.yaml`
+  - See: [docs/subagent-support.md](docs/subagent-support.md)
+
+- [ ] **Model selection for subagents** - Optimize cost/quality per task type
+  - Main agent: Opus (reasoning, coordination)
+  - Exploration subagents: Haiku (fast, cheap)
+  - Implementation subagents: Opus (quality)
+  - `--subagent-model` flag to override defaults
+
+- [ ] **`--enable-subagents` flag** - Quick toggle for subagent support
+  - Sets appropriate `--allowedTools` automatically
+  - Documents subagent usage in prompt context
+
 ### Future Ideas
 
 - [ ] **Parallel block execution** - Run independent blocks concurrently
