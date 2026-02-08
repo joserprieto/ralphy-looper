@@ -73,6 +73,12 @@ def run(
         "-n",
         help="Validate config and pre-flight checks without running",
     ),
+    async_mode: bool = typer.Option(
+        False,
+        "--async-mode",
+        "-a",
+        help="Use async orchestrator with health checks and status callbacks",
+    ),
 ) -> None:
     """
     Run the Ralph Loop orchestrator.
@@ -101,34 +107,7 @@ def run(
         console.print("[bold green]All pre-flight checks passed[/]")
         raise typer.Exit(0)
 
-    # Create components
-    backend = get_backend(
-        orchestrator_config.backend_name,
-        command=orchestrator_config.backend_command,
-        flags=orchestrator_config.backend_flags,
-        prompt_mode=orchestrator_config.backend_prompt_mode,
-    )
-    state_manager = FileStateManager(orchestrator_config.state_dir)
-
-    # Create orchestrator with callbacks
-    orchestrator = Orchestrator(
-        config=orchestrator_config,
-        backend=backend,
-        state_manager=state_manager,
-        on_iteration_start=on_iteration_start,
-        on_iteration_end=on_iteration_end,
-        on_phase_complete=on_phase_complete,
-    )
-
-    # Print startup info
-    phase = orchestrator_config.phases[0]
-    print_banner(f"Ralph Loop - {phase.name or phase.id}")
-    console.print(f"[dim]Backend: {backend.name}[/]")
-    console.print(f"[dim]Prompt: {phase.prompt}[/]")
-    console.print(f"[dim]Max iterations: {phase.max_iterations or orchestrator_config.max_iterations}[/]")
-
-    # Run orchestrator
-    exit_code = orchestrator.run()
+    exit_code = _run_async(orchestrator_config) if async_mode else _run_sync(orchestrator_config)
 
     # Report result
     if exit_code == 0:
@@ -137,6 +116,8 @@ def run(
         console.print("\n[bold yellow]Max iterations/runtime reached[/]")
     elif exit_code == 4:
         console.print("\n[bold red]Too many consecutive errors[/]")
+    elif exit_code == 5:
+        console.print("\n[bold red]Health check abort: backend appears hung[/]")
     elif exit_code == 130:
         console.print("\n[bold yellow]Interrupted - state saved[/]")
 
@@ -214,7 +195,7 @@ def init(
 
 def _get_template_config() -> str:
     """Return template ralph.yaml content."""
-    return '''# Ralph Loop Orchestrator Configuration
+    return """# Ralph Loop Orchestrator Configuration
 version: "1.0.0"
 
 project:
@@ -225,6 +206,9 @@ orchestrator:
   max_iterations: 30
   completion_signal: "LOOP_COMPLETE"
   phase_completion_signal: "PHASE_COMPLETE"
+  # max_consecutive_errors: 3      # Abort after N consecutive backend failures
+  # health_check_interval_seconds: 30  # Async mode: health check frequency
+  # health_timeout_multiplier: 2.0     # Async mode: unhealthy if no heartbeat for timeout * multiplier
 
 # Available backends: claude, gemini, codex
 backend:
@@ -249,12 +233,12 @@ phases:
     name: "Main Phase"
     prompt: "prompts/phase-01-main.md"
     max_iterations: 10
-'''
+"""
 
 
 def _get_template_prompt() -> str:
     """Return template prompt content."""
-    return '''# Phase 01: Main Phase
+    return """# Phase 01: Main Phase
 
 ## Context
 
@@ -276,7 +260,77 @@ When the objectives are complete, output:
 ```
 PHASE_COMPLETE: phase-01
 ```
-'''
+"""
+
+
+def _run_sync(config: OrchestratorConfig) -> int:
+    """Run orchestrator in sync mode (default)."""
+    backend = get_backend(
+        config.backend_name,
+        command=config.backend_command,
+        flags=config.backend_flags,
+        prompt_mode=config.backend_prompt_mode,
+    )
+    state_manager = FileStateManager(config.state_dir)
+
+    orchestrator = Orchestrator(
+        config=config,
+        backend=backend,
+        state_manager=state_manager,
+        on_iteration_start=on_iteration_start,
+        on_iteration_end=on_iteration_end,
+        on_phase_complete=on_phase_complete,
+    )
+
+    phase = config.phases[0]
+    print_banner(f"Ralph Loop - {phase.name or phase.id}")
+    console.print(f"[dim]Backend: {backend.name}[/]")
+    console.print(f"[dim]Prompt: {phase.prompt}[/]")
+    console.print(f"[dim]Max iterations: {phase.max_iterations or config.max_iterations}[/]")
+
+    return orchestrator.run()
+
+
+def _run_async(config: OrchestratorConfig) -> int:
+    """Run orchestrator in async mode with health checks."""
+    import asyncio
+
+    from ralph.adapters.backends import get_async_backend
+    from ralph.app.async_orchestrator import AsyncOrchestrator
+    from ralph.ports.status import LoopPhaseState, LoopStatus
+
+    backend = get_async_backend(
+        config.backend_name,
+        command=config.backend_command,
+        flags=config.backend_flags,
+        prompt_mode=config.backend_prompt_mode,
+    )
+    state_manager = FileStateManager(config.state_dir)
+
+    def on_status(status: LoopStatus) -> None:
+        if status.state == LoopPhaseState.EXECUTING:
+            console.print(
+                f"\n[bold yellow]>>> Iteration {status.iteration} " f"[{status.phase}][/]"
+            )
+        elif status.state == LoopPhaseState.COMPLETED:
+            console.print(f"[bold green]Completed: {status.phase}[/]")
+        elif status.state == LoopPhaseState.ERROR:
+            console.print(f"[bold red]Error: {status.output_preview}[/]")
+
+    orchestrator = AsyncOrchestrator(
+        config=config,
+        backend=backend,
+        state_manager=state_manager,
+        on_status_change=on_status,
+    )
+
+    phase = config.phases[0]
+    print_banner(f"Ralph Loop (async) - {phase.name or phase.id}")
+    console.print(f"[dim]Backend: {backend.name} (async)[/]")
+    console.print(f"[dim]Prompt: {phase.prompt}[/]")
+    console.print(f"[dim]Max iterations: {phase.max_iterations or config.max_iterations}[/]")
+
+    return asyncio.run(orchestrator.run())
 
 
 def _preflight_checks(config: OrchestratorConfig) -> list[str]:

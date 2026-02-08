@@ -12,9 +12,10 @@ import signal
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
+from ralph.app._mixin import _OrchestratorMixin
 from ralph.ports.backend import BackendPort
 from ralph.ports.config import OrchestratorConfig, PhaseConfig
 from ralph.ports.state import LoopState, StatePort
@@ -31,7 +32,7 @@ class IterationResult:
     log_path: Path | None = None
 
 
-class Orchestrator:
+class Orchestrator(_OrchestratorMixin):
     """
     Core Ralph Loop orchestrator.
 
@@ -112,21 +113,6 @@ class Orchestrator:
 
         return 0  # All phases complete
 
-    def run_dry(self) -> list[str]:
-        """
-        Validate configuration without executing.
-
-        Returns:
-            List of validation errors (empty if valid).
-        """
-        errors: list[str] = []
-
-        for phase in self._config.phases:
-            if not phase.prompt.exists():
-                errors.append(f"Phase {phase.id}: Prompt file not found: {phase.prompt}")
-
-        return errors
-
     def _run_phase(self, phase_index: int, start_time: float) -> int:
         """Run a single phase. Returns exit code or 0 to continue."""
         phase = self._config.phases[phase_index]
@@ -170,7 +156,7 @@ class Orchestrator:
             self._state_manager.save(self._state)
 
             # Check consecutive errors
-            if self._state.consecutive_errors >= 3:
+            if self._state.consecutive_errors >= self._config.max_consecutive_errors:
                 return 4
 
             # Check runtime limit
@@ -201,18 +187,6 @@ class Orchestrator:
             log_path=log_path,
         )
 
-    def _detect_signals(self, output: str) -> list[str]:
-        """Scan output for completion signals."""
-        signals: list[str] = []
-
-        if self._config.completion_signal in output:
-            signals.append("LOOP_COMPLETE")
-
-        if self._config.phase_completion_signal in output:
-            signals.append("PHASE_COMPLETE")
-
-        return signals
-
     def _log_iteration(
         self,
         phase: PhaseConfig,
@@ -228,7 +202,7 @@ class Orchestrator:
         logs_dir = self._config.logs_dir
         logs_dir.mkdir(parents=True, exist_ok=True)
 
-        timestamp = datetime.now()
+        timestamp = datetime.now(tz=UTC)
         filename = (
             f"{timestamp.strftime('%Y-%m-%d_%H-%M-%S')}_"
             f"{phase.id}_iter{self._state.iteration:03d}.log"
@@ -236,34 +210,36 @@ class Orchestrator:
         log_path = logs_dir / filename
 
         command = self._backend.build_command(phase.prompt)
-        content = f"""================================================================================
-RALPH LOOP - ITERATION LOG
-================================================================================
-Timestamp:   {timestamp.isoformat()}
-Phase:       {phase.id}
-Iteration:   {self._state.iteration}
-Backend:     {self._backend.name}
-Command:     {' '.join(command)}
-================================================================================
+        content = self._format_log_content(
+            header="RALPH LOOP - ITERATION LOG",
+            timestamp_iso=timestamp.isoformat(),
+            phase_id=phase.id,
+            iteration=self._state.iteration,
+            backend_name=self._backend.name,
+            command_str=" ".join(command),
+            output=output,
+            exit_code=exit_code,
+            duration=duration,
+            signals=signals,
+        )
 
-[OUTPUT]
-{output}
+        try:
+            log_path.write_text(content)
+        except OSError as e:
+            import sys
 
-================================================================================
-Exit Code:   {exit_code}
-Duration:    {duration:.1f}s
-Signals:     {', '.join(signals) if signals else 'None'}
-================================================================================
-"""
-
-        log_path.write_text(content)
+            print(f"[Ralph] Warning: Failed to write log: {e}", file=sys.stderr)
+            return None
         return log_path
 
     def _setup_signal_handlers(self) -> None:
-        """Setup graceful shutdown on SIGINT/SIGTERM."""
+        """Setup graceful shutdown on SIGINT/SIGTERM/SIGHUP."""
 
         def handler(signum: int, frame: object) -> None:
             self._shutdown_requested = True
 
         signal.signal(signal.SIGINT, handler)
         signal.signal(signal.SIGTERM, handler)
+        # SIGHUP not available on Windows
+        if hasattr(signal, "SIGHUP"):
+            signal.signal(signal.SIGHUP, handler)

@@ -82,6 +82,16 @@ class OrchestratorConfig:
     backend_timeout_seconds: int = 600
     """Per-iteration timeout in seconds."""
 
+    # Resilience settings
+    max_consecutive_errors: int = 3
+    """Abort after N consecutive backend failures."""
+
+    health_check_interval_seconds: int = 30
+    """Async mode: health check frequency in seconds."""
+
+    health_timeout_multiplier: float = 2.0
+    """Async mode: unhealthy if no heartbeat for timeout * multiplier."""
+
     # Paths
     state_dir: Path = field(default_factory=lambda: Path("state"))
     """Directory for state persistence."""

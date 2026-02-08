@@ -3,8 +3,20 @@ name = "ralph-orchestrator"
 version = "0.3.0"
 description = "AI coding assistant loop orchestrator"
 authors = ["Ralph Genesis Team"]
+license = "MIT"
 readme = "README.md"
 packages = [{include = "ralph"}]
+homepage = "https://github.com/joserprieto/ralph-orchestrator"
+repository = "https://github.com/joserprieto/ralph-orchestrator"
+documentation = "https://github.com/joserprieto/ralph-orchestrator/blob/main/docs/usage.md"
+keywords = ["orchestrator", "ai", "coding-assistant", "asyncio", "hexagonal-architecture"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Software Development :: Build Tools",
+    "Typing :: Typed",
+]
 
 [tool.poetry.dependencies]
 python = "^3.11"
@@ -18,6 +30,9 @@ pytest-cov = "^4.0"
 mypy = "^1.0"
 ruff = "^0.1"
 types-PyYAML = "^6.0"
+pytest-asyncio = "^0.24"
+pre-commit = "^3.0"
+faker = "^40.4.0"
 
 [tool.poetry.scripts]
 ralph = "ralph.adapters.cli.typer_app:app"
@@ -50,3 +65,4 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_functions = ["test_*"]
 addopts = "-v --tb=short"
+asyncio_mode = "auto"

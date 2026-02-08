@@ -1,0 +1,12 @@
+[
+  {"name": "ci-failure", "color": "d73a4a", "description": "Automated CI failure issue"},
+  {"name": "automated", "color": "0075ca", "description": "Created automatically by CI"},
+  {"name": "job:lint", "color": "e4e669", "description": "Related to lint CI job"},
+  {"name": "job:typecheck", "color": "e4e669", "description": "Related to typecheck CI job"},
+  {"name": "job:test", "color": "e4e669", "description": "Related to test CI job"},
+  {"name": "bug", "color": "d73a4a", "description": "Something isn't working"},
+  {"name": "enhancement", "color": "a2eeef", "description": "New feature or request"},
+  {"name": "documentation", "color": "0075ca", "description": "Improvements or additions to documentation"},
+  {"name": "good first issue", "color": "7057ff", "description": "Good for newcomers"},
+  {"name": "question", "color": "d876e3", "description": "Further information is requested"}
+]

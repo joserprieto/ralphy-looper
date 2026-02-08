@@ -23,7 +23,8 @@ class TestYamlConfigLoader:
         prompt_file = tmp_path / "prompt.md"
         prompt_file.write_text("# Prompt")
 
-        config_file.write_text(f"""
+        config_file.write_text(
+            f"""
 version: "1.0.0"
 
 backend:
@@ -32,7 +33,8 @@ backend:
 phases:
   - id: "main"
     prompt: "{prompt_file}"
-""")
+"""
+        )
 
         loader = YamlConfigLoader()
         config = loader.load(config_file)
@@ -47,7 +49,8 @@ phases:
         prompt_file = tmp_path / "prompt.md"
         prompt_file.write_text("# Prompt")
 
-        config_file.write_text(f"""
+        config_file.write_text(
+            f"""
 version: "1.0.0"
 
 orchestrator:
@@ -74,7 +77,8 @@ phases:
     name: "First Phase"
     prompt: "{prompt_file}"
     max_iterations: 10
-""")
+"""
+        )
 
         loader = YamlConfigLoader()
         config = loader.load(config_file)
@@ -109,13 +113,15 @@ phases:
     def test_missing_backend(self, tmp_path: Path) -> None:
         """Raise ConfigError when backend is missing."""
         config_file = tmp_path / "ralph.yaml"
-        config_file.write_text("""
+        config_file.write_text(
+            """
 version: "1.0.0"
 
 phases:
   - id: "main"
     prompt: "prompt.md"
-""")
+"""
+        )
 
         loader = YamlConfigLoader()
 
@@ -125,12 +131,14 @@ phases:
     def test_missing_phases(self, tmp_path: Path) -> None:
         """Raise ConfigError when phases are missing."""
         config_file = tmp_path / "ralph.yaml"
-        config_file.write_text("""
+        config_file.write_text(
+            """
 version: "1.0.0"
 
 backend:
   name: "claude"
-""")
+"""
+        )
 
         loader = YamlConfigLoader()
 
@@ -140,7 +148,8 @@ backend:
     def test_phase_missing_id(self, tmp_path: Path) -> None:
         """Raise ConfigError when phase is missing id."""
         config_file = tmp_path / "ralph.yaml"
-        config_file.write_text("""
+        config_file.write_text(
+            """
 version: "1.0.0"
 
 backend:
@@ -148,7 +157,8 @@ backend:
 
 phases:
   - prompt: "prompt.md"
-""")
+"""
+        )
 
         loader = YamlConfigLoader()
 
@@ -165,7 +175,8 @@ phases:
         prompt_file.parent.mkdir()
         prompt_file.write_text("# Prompt")
 
-        config_file.write_text("""
+        config_file.write_text(
+            """
 version: "1.0.0"
 
 backend:
@@ -174,7 +185,8 @@ backend:
 phases:
   - id: "main"
     prompt: "prompts/main.md"
-""")
+"""
+        )
 
         loader = YamlConfigLoader()
         config = loader.load(config_file)
@@ -189,7 +201,8 @@ phases:
         prompt_file = tmp_path / "prompt.md"
         prompt_file.write_text("# Prompt")
 
-        config_file.write_text(f"""
+        config_file.write_text(
+            f"""
 version: "1.0.0"
 
 backend:
@@ -198,7 +211,8 @@ backend:
 phases:
   - id: "main"
     prompt: "{prompt_file}"
-""")
+"""
+        )
 
         loader = YamlConfigLoader()
         config = loader.load(config_file)
@@ -212,3 +226,60 @@ phases:
         assert config.backend_timeout_seconds == 600
         assert config.state_dir == Path("state")
         assert config.logs_dir == Path("logs")
+
+    def test_config_loads_max_consecutive_errors_from_yaml(self, tmp_path: Path) -> None:
+        """YAML orchestrator.max_consecutive_errors flows to OrchestratorConfig."""
+        config_file = tmp_path / "ralph.yaml"
+        prompt_file = tmp_path / "prompt.md"
+        prompt_file.write_text("# Prompt")
+
+        config_file.write_text(
+            f"""
+version: "1.0.0"
+
+orchestrator:
+  max_consecutive_errors: 5
+  health_check_interval_seconds: 15
+  health_timeout_multiplier: 3.0
+
+backend:
+  name: "claude"
+
+phases:
+  - id: "main"
+    prompt: "{prompt_file}"
+"""
+        )
+
+        loader = YamlConfigLoader()
+        config = loader.load(config_file)
+
+        assert config.max_consecutive_errors == 5
+        assert config.health_check_interval_seconds == 15
+        assert config.health_timeout_multiplier == 3.0
+
+    def test_config_defaults_for_new_fields(self, tmp_path: Path) -> None:
+        """New resilience fields have correct defaults when not in YAML."""
+        config_file = tmp_path / "ralph.yaml"
+        prompt_file = tmp_path / "prompt.md"
+        prompt_file.write_text("# Prompt")
+
+        config_file.write_text(
+            f"""
+version: "1.0.0"
+
+backend:
+  name: "claude"
+
+phases:
+  - id: "main"
+    prompt: "{prompt_file}"
+"""
+        )
+
+        loader = YamlConfigLoader()
+        config = loader.load(config_file)
+
+        assert config.max_consecutive_errors == 3
+        assert config.health_check_interval_seconds == 30
+        assert config.health_timeout_multiplier == 2.0

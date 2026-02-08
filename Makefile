@@ -181,6 +181,24 @@ test/integration: check/venv ## Run integration tests only
 	@$(POETRY) run pytest tests/integration/ -v
 	$(call print_success,Integration tests passed)
 
+.PHONY: test/async
+test/async: check/venv ## Run async tests only
+	$(call print_header,Running Async Tests)
+	@$(POETRY) run pytest tests/unit/test_async_*.py tests/integration/test_async_*.py -v
+	$(call print_success,Async tests passed)
+
+.PHONY: test/contract
+test/contract: check/venv ## Run contract tests
+	$(call print_header,Running Contract Tests)
+	@$(POETRY) run pytest tests/contract/ -v
+	$(call print_success,Contract tests passed)
+
+.PHONY: test/smoke
+test/smoke: check/venv ## Run smoke tests
+	$(call print_header,Running Smoke Tests)
+	@$(POETRY) run pytest tests/smoke/ -v
+	$(call print_success,Smoke tests passed)
+
 .PHONY: test/cov
 test/cov: check/venv ## Run tests with coverage
 	$(call print_header,Running Tests with Coverage)
@@ -208,6 +226,12 @@ format: check/venv ## Format code with ruff
 	@$(POETRY) run ruff format ralph/ tests/
 	$(call print_success,Code formatted)
 
+.PHONY: format/check
+format/check: check/venv ## Check code format without applying
+	$(call print_header,Checking Code Format)
+	@$(POETRY) run ruff format --check ralph/ tests/
+	$(call print_success,Format check passed)
+
 .PHONY: typecheck
 typecheck: check/venv ## Run type checker (mypy)
 	$(call print_header,Running Type Checker)
@@ -217,6 +241,54 @@ typecheck: check/venv ## Run type checker (mypy)
 .PHONY: qa
 qa: lint typecheck test ## Run all quality checks
 	$(call print_success,All quality checks passed)
+
+.PHONY: qa/pre-push
+qa/pre-push: lint typecheck test ## Full CI pipeline locally (pre-push)
+	$(call print_success,Pre-push checks passed — safe to push)
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Release
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+.PHONY: release
+release: qa ## Create a release (auto-detect bump type from commits)
+	$(call print_header,Creating Release)
+	@npx commit-and-tag-version
+	$(call print_success,Release created)
+
+.PHONY: release/dry-run
+release/dry-run: ## Preview release without making changes
+	$(call print_header,Release Dry Run)
+	@npx commit-and-tag-version --dry-run
+
+.PHONY: release/patch
+release/patch: qa ## Create patch release (0.3.0 -> 0.3.1)
+	$(call print_header,Creating Patch Release)
+	@npx commit-and-tag-version --release-as patch
+	$(call print_success,Patch release created)
+
+.PHONY: release/minor
+release/minor: qa ## Create minor release (0.3.0 -> 0.4.0)
+	$(call print_header,Creating Minor Release)
+	@npx commit-and-tag-version --release-as minor
+	$(call print_success,Minor release created)
+
+.PHONY: release/major
+release/major: qa ## Create major release (0.3.0 -> 1.0.0)
+	$(call print_header,Creating Major Release)
+	@npx commit-and-tag-version --release-as major
+	$(call print_success,Major release created)
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Hooks
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+.PHONY: hooks/install
+hooks/install: check/venv ## Install pre-commit hooks
+	$(call print_header,Installing Git Hooks)
+	@$(POETRY) run pre-commit install
+	@$(POETRY) run pre-commit install --hook-type pre-push
+	$(call print_success,Hooks installed)
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # Cleanup

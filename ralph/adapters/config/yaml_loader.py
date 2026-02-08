@@ -23,6 +23,9 @@ DEFAULT_ORCHESTRATOR = {
     "iteration_delay_seconds": 2,
     "completion_signal": "LOOP_COMPLETE",
     "phase_completion_signal": "PHASE_COMPLETE",
+    "max_consecutive_errors": 3,
+    "health_check_interval_seconds": 30,
+    "health_timeout_multiplier": 2.0,
 }
 
 DEFAULT_BACKEND = {
@@ -84,9 +87,7 @@ class YamlConfigLoader:
         paths = {**DEFAULT_PATHS, **raw.get("paths", {})}
 
         # Translate phases
-        phases = tuple(
-            self._translate_phase(p, base_path) for p in raw.get("phases", [])
-        )
+        phases = tuple(self._translate_phase(p, base_path) for p in raw.get("phases", []))
 
         # Build internal config
         return OrchestratorConfig(
@@ -101,6 +102,9 @@ class YamlConfigLoader:
             backend_flags=tuple(backend["flags"]) if "flags" in backend else None,
             backend_prompt_mode=backend["prompt_mode"],
             backend_timeout_seconds=backend["timeout_seconds"],
+            max_consecutive_errors=orch["max_consecutive_errors"],
+            health_check_interval_seconds=orch["health_check_interval_seconds"],
+            health_timeout_multiplier=orch["health_timeout_multiplier"],
             state_dir=Path(paths["state_dir"]),
             logs_dir=Path(paths["logs_dir"]),
             output_dir=Path(paths["output_dir"]),

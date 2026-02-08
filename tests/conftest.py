@@ -7,7 +7,6 @@ Provides reusable test fixtures for mocking backends, state, and config.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Generator
 
 import pytest
 
@@ -40,7 +39,8 @@ def sample_prompt(tmp_path: Path) -> Path:
 def sample_config_yaml(tmp_path: Path, sample_prompt: Path) -> Path:
     """Create a sample YAML configuration file."""
     config = tmp_path / "ralph.yaml"
-    config.write_text(f"""
+    config.write_text(
+        f"""
 version: "1.0.0"
 
 backend:
@@ -53,5 +53,6 @@ phases:
     name: "Test Phase"
     prompt: "{sample_prompt}"
     max_iterations: 3
-""")
+"""
+    )
     return config

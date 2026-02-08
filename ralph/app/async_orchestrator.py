@@ -1,0 +1,321 @@
+"""
+AsyncOrchestrator — Async core loop logic for Ralph.
+
+Non-blocking orchestration with health check watchdog and status callbacks.
+Depends ONLY on ports, never on concrete implementations (ADR-001).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import signal
+import time
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+
+from ralph.app._mixin import _OrchestratorMixin
+from ralph.ports.async_backend import AsyncBackendPort
+from ralph.ports.config import OrchestratorConfig, PhaseConfig
+from ralph.ports.state import LoopState, StatePort
+from ralph.ports.status import HealthStatus, LoopPhaseState, LoopStatus
+
+
+class AsyncOrchestrator(_OrchestratorMixin):
+    """
+    Async Ralph Loop orchestrator.
+
+    Executes phases sequentially with async backend execution,
+    concurrent health monitoring, and status callbacks.
+    """
+
+    def __init__(
+        self,
+        config: OrchestratorConfig,
+        backend: AsyncBackendPort,
+        state_manager: StatePort,
+        *,
+        on_status_change: Callable[[LoopStatus], None] | None = None,
+    ) -> None:
+        self._config = config
+        self._backend = backend
+        self._state_manager = state_manager
+        self._on_status_change = on_status_change
+
+        self._state: LoopState | None = None
+        self._last_heartbeat: float = 0.0
+        self._shutdown_requested = False
+
+    async def run(self) -> int:
+        """
+        Execute the orchestration loop asynchronously.
+
+        Returns:
+            Exit code:
+                0 - Success (completion signal)
+                1 - Max iterations/runtime reached
+                4 - Too many consecutive errors
+                5 - Health check abort
+                130 - User interrupt (SIGINT/SIGTERM/SIGHUP)
+        """
+        self._setup_signal_handlers()
+        self._state = await asyncio.to_thread(self._state_manager.load)
+
+        # Validate phase index
+        if self._state.phase_index >= len(self._config.phases):
+            self._state = LoopState(phase_index=0, iteration=1)
+            await asyncio.to_thread(self._state_manager.save, self._state)
+
+        loop_task: asyncio.Task[int] = asyncio.create_task(self._run_loop())
+        health_task: asyncio.Task[int | None] = asyncio.create_task(self._health_check(loop_task))
+
+        try:
+            done, pending = await asyncio.wait(
+                {loop_task, health_task},
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+
+            # Cancel pending tasks
+            for task in pending:
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
+
+            # Determine result
+            if loop_task.done() and not loop_task.cancelled():
+                return loop_task.result()
+
+            if health_task.done() and not health_task.cancelled():
+                health_result = health_task.result()
+                if health_result is not None:
+                    return health_result
+
+            return 1  # Fallback
+
+        except asyncio.CancelledError:
+            return 130
+        finally:
+            self._cleanup_signal_handlers()
+
+    async def _run_loop(self) -> int:
+        """Run the main orchestration loop across all phases."""
+        start_time = time.time()
+
+        while self._state is not None and self._state.phase_index < len(self._config.phases):
+            if self._shutdown_requested:
+                await asyncio.to_thread(self._state_manager.save, self._state)
+                return 130
+
+            result = await self._run_phase(self._state.phase_index, start_time)
+            if result != 0:
+                return result
+
+            # Move to next phase
+            self._state = LoopState(
+                phase_index=self._state.phase_index + 1,
+                iteration=1,
+            )
+            await asyncio.to_thread(self._state_manager.save, self._state)
+
+        self._notify(LoopStatus(state=LoopPhaseState.COMPLETED, health=HealthStatus.HEALTHY))
+        return 0  # All phases complete
+
+    async def _run_phase(self, phase_index: int, start_time: float) -> int:
+        """Run a single phase. Returns exit code or 0 to continue."""
+        phase = self._config.phases[phase_index]
+        max_iter = phase.max_iterations or self._config.max_iterations
+        timeout = self._config.backend_timeout_seconds
+
+        while self._state is not None and self._state.iteration <= max_iter:
+            if self._shutdown_requested:
+                await asyncio.to_thread(self._state_manager.save, self._state)
+                return 130
+
+            # Notify: executing
+            elapsed = time.time() - start_time
+            self._notify(
+                LoopStatus(
+                    phase=phase.id,
+                    iteration=self._state.iteration,
+                    state=LoopPhaseState.EXECUTING,
+                    health=HealthStatus.HEALTHY,
+                    elapsed_seconds=elapsed,
+                    consecutive_errors=self._state.consecutive_errors,
+                )
+            )
+
+            # Execute iteration
+            iter_start = time.time()
+            self._last_heartbeat = iter_start
+
+            output, exit_code = await self._backend.execute(phase.prompt, timeout)
+
+            self._last_heartbeat = time.time()
+            duration = self._last_heartbeat - iter_start
+
+            signals = self._detect_signals(output)
+            await asyncio.to_thread(
+                self._log_iteration, phase, output, exit_code, duration, signals
+            )
+
+            # Check signals
+            if "LOOP_COMPLETE" in signals:
+                self._notify(
+                    LoopStatus(
+                        phase=phase.id,
+                        iteration=self._state.iteration,
+                        state=LoopPhaseState.COMPLETED,
+                        health=HealthStatus.HEALTHY,
+                    )
+                )
+                await asyncio.to_thread(self._state_manager.save, self._state)
+                return 0
+
+            if "PHASE_COMPLETE" in signals:
+                self._notify(
+                    LoopStatus(
+                        phase=phase.id,
+                        iteration=self._state.iteration,
+                        state=LoopPhaseState.COMPLETED,
+                        health=HealthStatus.HEALTHY,
+                    )
+                )
+                return 0  # Move to next phase
+
+            # Update state
+            self._state = LoopState(
+                phase_index=self._state.phase_index,
+                iteration=self._state.iteration + 1,
+                consecutive_errors=(0 if exit_code == 0 else self._state.consecutive_errors + 1),
+            )
+            await asyncio.to_thread(self._state_manager.save, self._state)
+
+            # Check consecutive errors
+            if self._state.consecutive_errors >= self._config.max_consecutive_errors:
+                self._notify(
+                    LoopStatus(
+                        phase=phase.id,
+                        state=LoopPhaseState.ERROR,
+                        health=HealthStatus.UNHEALTHY,
+                        consecutive_errors=self._state.consecutive_errors,
+                    )
+                )
+                return 4
+
+            # Check runtime limit
+            elapsed = time.time() - start_time
+            if elapsed > self._config.max_runtime_minutes * 60:
+                return 1
+
+            # Delay before next iteration
+            if self._config.iteration_delay_seconds > 0:
+                await asyncio.sleep(self._config.iteration_delay_seconds)
+
+        return 1  # Max iterations reached
+
+    async def _health_check(self, loop_task: asyncio.Task[int]) -> int | None:
+        """Monitor heartbeat and detect hangs."""
+        health_interval = self._config.health_check_interval_seconds
+        timeout_threshold = (
+            self._config.backend_timeout_seconds * self._config.health_timeout_multiplier
+        )
+
+        while not loop_task.done():
+            await asyncio.sleep(health_interval)
+
+            if loop_task.done():
+                break
+
+            if self._last_heartbeat > 0:
+                since_heartbeat = time.time() - self._last_heartbeat
+                if since_heartbeat > timeout_threshold:
+                    self._notify(
+                        LoopStatus(
+                            state=LoopPhaseState.ERROR,
+                            health=HealthStatus.UNHEALTHY,
+                            output_preview="Health check: heartbeat timeout",
+                        )
+                    )
+
+                    return 5  # Health abort
+
+        return None
+
+    def _log_iteration(
+        self,
+        phase: PhaseConfig,
+        output: str,
+        exit_code: int,
+        duration: float,
+        signals: list[str],
+    ) -> Path | None:
+        """Write iteration log and return log file path."""
+        if self._state is None:
+            return None
+
+        logs_dir = self._config.logs_dir
+        logs_dir.mkdir(parents=True, exist_ok=True)
+
+        timestamp = datetime.now(tz=UTC)
+        filename = (
+            f"{timestamp.strftime('%Y-%m-%d_%H-%M-%S')}_"
+            f"{phase.id}_iter{self._state.iteration:03d}.log"
+        )
+        log_path = logs_dir / filename
+
+        command = self._backend.build_command(phase.prompt)
+        content = self._format_log_content(
+            header="RALPH LOOP (ASYNC) - ITERATION LOG",
+            timestamp_iso=timestamp.isoformat(),
+            phase_id=phase.id,
+            iteration=self._state.iteration,
+            backend_name=self._backend.name,
+            command_str=" ".join(command),
+            output=output,
+            exit_code=exit_code,
+            duration=duration,
+            signals=signals,
+        )
+
+        try:
+            log_path.write_text(content)
+        except OSError as e:
+            import sys
+
+            print(f"[Ralph] Warning: Failed to write log: {e}", file=sys.stderr)
+            return None
+        return log_path
+
+    def _setup_signal_handlers(self) -> None:
+        """Setup graceful shutdown on SIGINT/SIGTERM/SIGHUP using asyncio handlers."""
+        try:
+            loop = asyncio.get_running_loop()
+            for sig in (signal.SIGINT, signal.SIGTERM):
+                loop.add_signal_handler(sig, self._request_shutdown)
+            # SIGHUP not available on Windows
+            if hasattr(signal, "SIGHUP"):
+                loop.add_signal_handler(signal.SIGHUP, self._request_shutdown)
+        except (NotImplementedError, RuntimeError):
+            # Fallback for environments where loop signal handlers aren't supported
+            pass
+
+    def _cleanup_signal_handlers(self) -> None:
+        """Remove signal handlers installed by _setup_signal_handlers."""
+        try:
+            loop = asyncio.get_running_loop()
+            for sig in (signal.SIGINT, signal.SIGTERM):
+                loop.remove_signal_handler(sig)
+            if hasattr(signal, "SIGHUP"):
+                loop.remove_signal_handler(signal.SIGHUP)
+        except (NotImplementedError, RuntimeError):
+            pass
+
+    def _request_shutdown(self) -> None:
+        """Mark shutdown as requested — checked in the run loop."""
+        self._shutdown_requested = True
+
+    def _notify(self, status: LoopStatus) -> None:
+        """Invoke status change callback if set."""
+        if self._on_status_change:
+            self._on_status_change(status)

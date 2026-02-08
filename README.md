@@ -1,23 +1,27 @@
 # Ralph Orchestrator
 
+[![CI](https://github.com/joserprieto/ralph-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/joserprieto/ralph-orchestrator/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Typed](https://img.shields.io/badge/typing-strict-green.svg)](https://mypy-lang.org/)
 
-Full-featured Python orchestrator for AI coding loops with hexagonal architecture.
+Full-featured Python orchestrator for AI coding loops with Clean Architecture.
 
 ## Features
 
-- **Hexagonal Architecture** - Clean separation of ports and adapters
+- **Clean Architecture** - Ports & Adapters with vertical slicing
 - **Multiple Backends** - Claude, Gemini, Codex (Strategy pattern)
-- **Type Safety** - Full type hints with Python 3.11+
+- **Sync & Async** - Traditional sync loop or async with health checks
+- **Type Safety** - Full type hints with mypy strict mode
 - **CLI** - Typer-based with rich output
-- **Testable** - 43 tests (unit + integration)
+- **Testable** - 100+ tests (unit, integration, contract, smoke)
 - **Scaffolding** - `ralph init` creates project structure
 
 ## Installation
 
 ```bash
-cd tools/ralph-orchestrator
+git clone https://github.com/joserprieto/ralph-orchestrator.git
+cd ralph-orchestrator
 poetry install
 ```
 
@@ -30,8 +34,11 @@ ralph init my-project
 # Validate configuration
 ralph run ralph.yaml --dry-run
 
-# Run orchestrator
+# Run orchestrator (sync)
 ralph run ralph.yaml
+
+# Run orchestrator (async with health checks)
+ralph run ralph.yaml --async-mode
 
 # Show version
 ralph version
@@ -78,49 +85,59 @@ phases:
 | 2 | Configuration error |
 | 3 | Pre-flight check failed |
 | 4 | Too many consecutive errors |
+| 5 | Health check abort (async mode) |
 | 130 | Interrupted (SIGINT) |
 
 ## Architecture
 
 ```
 ralph/
-├── ports/           # Contracts (interfaces)
-│   ├── backend.py   # BackendPort protocol
-│   ├── config.py    # ConfigPort + types
-│   └── state.py     # StatePort protocol
-├── adapters/        # Implementations
-│   ├── backends/    # Claude, Gemini, Codex
-│   ├── config/      # YAML loader (ACL)
-│   └── cli/         # Typer application
-└── app/             # Application layer
-    ├── orchestrator.py
-    └── state.py
+├── ports/              # Contracts (interfaces)
+│   ├── backend.py      # BackendPort protocol
+│   ├── async_backend.py # AsyncBackendPort protocol
+│   ├── config.py       # ConfigPort + types
+│   ├── state.py        # StatePort protocol
+│   └── status.py       # HealthStatus, LoopStatus
+├── adapters/           # Implementations
+│   ├── backends/       # Claude, Gemini, Codex (sync + async)
+│   ├── config/         # YAML loader (ACL)
+│   └── cli/            # Typer application
+└── app/                # Application layer
+    ├── orchestrator.py      # Sync orchestrator
+    ├── async_orchestrator.py # Async orchestrator
+    └── state.py             # File state manager
 ```
 
 ## Documentation
 
 | Document | Description |
 |----------|-------------|
+| [docs/usage.md](docs/usage.md) | Complete user guide |
+| [docs/architecture/](docs/architecture/) | Architecture Decision Records (ADRs) |
+| [docs/conventions/](docs/conventions/) | Development conventions |
 | [ROADMAP.md](ROADMAP.md) | Planned features and known issues |
-| [docs/claude-usage-api.md](docs/claude-usage-api.md) | Claude subscription usage API |
-| [docs/multi-account.md](docs/multi-account.md) | Multi-account configuration |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution guidelines |
 
 ## Development
 
 ```bash
-# Run tests
-poetry run pytest -v
-
-# Run with coverage
-poetry run pytest --cov=ralph
-
-# Type checking
-poetry run mypy ralph/
+make install          # Install dependencies
+make qa               # Run all quality checks (lint + typecheck + test)
+make qa/pre-push      # Full CI pipeline locally
+make test             # Run all tests
+make test/unit        # Unit tests only
+make test/async       # Async tests only
+make test/contract    # Contract tests
+make test/smoke       # Smoke tests
+make test/cov         # Tests with coverage
+make lint             # Run ruff linter
+make typecheck        # Run mypy (strict)
+make format           # Format code
 ```
 
 ## Contributing
 
-Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting PRs.
+Contributions welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting PRs.
 
 ## License
 
