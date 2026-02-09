@@ -13,6 +13,9 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from ralph.ports.config import OrchestratorConfig
 
+_SIGNAL_LOOP: str = "LOOP_COMPLETE"
+_SIGNAL_PHASE: str = "PHASE_COMPLETE"
+
 
 class _OrchestratorMixin:
     """
@@ -30,9 +33,9 @@ class _OrchestratorMixin:
         """Scan output for completion signals using word boundaries."""
         signals: list[str] = []
         if re.search(rf"\b{re.escape(self._config.completion_signal)}\b", output):
-            signals.append("LOOP_COMPLETE")
+            signals.append(_SIGNAL_LOOP)
         if re.search(rf"\b{re.escape(self._config.phase_completion_signal)}\b", output):
-            signals.append("PHASE_COMPLETE")
+            signals.append(_SIGNAL_PHASE)
         return signals
 
     def run_dry(self) -> list[str]:

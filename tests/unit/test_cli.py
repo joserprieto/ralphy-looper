@@ -68,6 +68,88 @@ class TestCLI:
         assert "reset" in result.stdout.lower()
 
 
+class TestDangerousFlagsWarning:
+    """Tests for dangerous flags warning in CLI."""
+
+    def test_warning_on_dangerous_flags(self, tmp_path: Path) -> None:
+        """CLI should warn when running with permissive flags."""
+        from unittest.mock import patch
+
+        from ralph.adapters.cli.typer_app import _run_orchestrator
+        from ralph.ports.config import OrchestratorConfig, PhaseConfig
+
+        prompt_file = tmp_path / "prompt.md"
+        prompt_file.write_text("# Test")
+
+        config = OrchestratorConfig(
+            phases=(PhaseConfig(id="test", prompt=prompt_file, name="Test", max_iterations=1),),
+            backend_name="claude",
+            backend_command="echo",
+            backend_flags=("-p", "--dangerously-skip-permissions"),
+            max_iterations=1,
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+            output_dir=tmp_path / "output",
+        )
+
+        printed: list[str] = []
+
+        with (
+            patch.object(
+                __import__("ralph.adapters.cli.typer_app", fromlist=["console"]).console,
+                "print",
+                side_effect=lambda msg, **_kw: printed.append(str(msg)),
+            ),
+            patch(
+                "ralph.adapters.cli.typer_app.asyncio.run",
+                return_value=0,
+            ),
+        ):
+            _run_orchestrator(config)
+
+        warning_found = any("dangerously-skip-permissions" in msg for msg in printed)
+        assert warning_found, f"Expected dangerous flag warning, got: {printed}"
+
+    def test_no_warning_without_dangerous_flags(self, tmp_path: Path) -> None:
+        """CLI should NOT warn when no dangerous flags are used."""
+        from unittest.mock import patch
+
+        from ralph.adapters.cli.typer_app import _run_orchestrator
+        from ralph.ports.config import OrchestratorConfig, PhaseConfig
+
+        prompt_file = tmp_path / "prompt.md"
+        prompt_file.write_text("# Test")
+
+        config = OrchestratorConfig(
+            phases=(PhaseConfig(id="test", prompt=prompt_file, name="Test", max_iterations=1),),
+            backend_name="claude",
+            backend_command="echo",
+            backend_flags=("-p",),
+            max_iterations=1,
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+            output_dir=tmp_path / "output",
+        )
+
+        printed: list[str] = []
+
+        with (
+            patch.object(
+                __import__("ralph.adapters.cli.typer_app", fromlist=["console"]).console,
+                "print",
+                side_effect=lambda msg, **_kw: printed.append(str(msg)),
+            ),
+            patch(
+                "ralph.adapters.cli.typer_app.asyncio.run",
+                return_value=0,
+            ),
+        ):
+            _run_orchestrator(config)
+
+        warning_found = any("Warning" in msg and "permissive" in msg for msg in printed)
+        assert not warning_found
+
+
 class TestInitCommand:
     """Tests for the ralph init CLI command."""
 

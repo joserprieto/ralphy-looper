@@ -15,10 +15,11 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ralph.app._mixin import _OrchestratorMixin
+from ralph.app._mixin import _SIGNAL_LOOP, _SIGNAL_PHASE, _OrchestratorMixin
 from ralph.ports.backend import BackendPort
 from ralph.ports.config import OrchestratorConfig, PhaseConfig
 from ralph.ports.errors import classify_exit_code
+from ralph.ports.logging import IterationLogPort
 from ralph.ports.state import LoopState, StatePort
 from ralph.ports.status import HealthStatus, LoopPhaseState, LoopStatus
 
@@ -38,11 +39,13 @@ class Orchestrator(_OrchestratorMixin):
         state_manager: StatePort,
         *,
         on_status_change: Callable[[LoopStatus], None] | None = None,
+        log_port: IterationLogPort | None = None,
     ) -> None:
         self._config = config
         self._backend = backend
         self._state_manager = state_manager
         self._on_status_change = on_status_change
+        self._log_port = log_port
 
         self._state: LoopState | None = None
         self._last_heartbeat: float = 0.0
@@ -161,7 +164,7 @@ class Orchestrator(_OrchestratorMixin):
             )
 
             # Check signals
-            if "LOOP_COMPLETE" in signals:
+            if _SIGNAL_LOOP in signals:
                 self._notify(
                     LoopStatus(
                         phase=phase.id,
@@ -173,7 +176,7 @@ class Orchestrator(_OrchestratorMixin):
                 await asyncio.to_thread(self._state_manager.save, self._state)
                 return 0
 
-            if "PHASE_COMPLETE" in signals:
+            if _SIGNAL_PHASE in signals:
                 self._notify(
                     LoopStatus(
                         phase=phase.id,
@@ -264,6 +267,22 @@ class Orchestrator(_OrchestratorMixin):
         if self._state is None:
             return None
 
+        command = self._backend.build_command(phase.prompt)
+
+        # Delegate to log port if available
+        if self._log_port is not None:
+            return self._log_port.log_iteration(
+                phase=phase,
+                iteration=self._state.iteration,
+                backend_name=self._backend.name,
+                command=command,
+                output=output,
+                exit_code=exit_code,
+                duration=duration,
+                signals=signals,
+            )
+
+        # Inline fallback (for backward compat when no log_port injected)
         logs_dir = self._config.logs_dir
         logs_dir.mkdir(parents=True, exist_ok=True)
 
@@ -274,7 +293,6 @@ class Orchestrator(_OrchestratorMixin):
         )
         log_path = logs_dir / filename
 
-        command = self._backend.build_command(phase.prompt)
         content = self._format_log_content(
             header="RALPH LOOP - ITERATION LOG",
             timestamp_iso=timestamp.isoformat(),

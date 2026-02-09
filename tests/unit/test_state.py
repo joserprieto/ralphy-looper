@@ -10,8 +10,20 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from ralph.adapters.state import FileStateManager
 from ralph.ports.state import LoopState
+
+
+class TestLoopState:
+    """Tests for LoopState dataclass."""
+
+    def test_loop_state_is_frozen(self) -> None:
+        """LoopState should be immutable (frozen=True)."""
+        state = LoopState(phase_index=0, iteration=1)
+        with pytest.raises(AttributeError):
+            state.phase_index = 5  # type: ignore[misc]
 
 
 class TestFileStateManager:

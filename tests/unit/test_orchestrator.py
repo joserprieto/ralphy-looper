@@ -382,6 +382,38 @@ class TestOrchestratorHealthCheck:
         content = log_files[0].read_text()
         assert "+00:00" in content
 
+    async def test_orchestrator_uses_log_port(self, tmp_path: Path, prompt_file: Path) -> None:
+        """When log_port is provided, Orchestrator delegates logging to it."""
+
+        class FakeLogPort:
+            def __init__(self) -> None:
+                self.calls: list[str] = []
+
+            def log_iteration(self, **kwargs: object) -> None:
+                self.calls.append(str(kwargs.get("phase")))
+
+            def rotate_logs(self) -> None:
+                pass
+
+        fake_logger = FakeLogPort()
+        backend = BackendMother.fake(output="LOOP_COMPLETE")
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file),),
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+        )
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+            log_port=fake_logger,  # type: ignore[arg-type]
+        )
+        exit_code = await orch.run()
+        assert exit_code == 0
+        assert len(fake_logger.calls) > 0
+
     async def test_health_check_triggers_exit_code_5(
         self, tmp_path: Path, prompt_file: Path
     ) -> None:

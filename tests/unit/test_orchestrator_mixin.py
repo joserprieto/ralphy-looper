@@ -93,6 +93,27 @@ class TestOrchestratorMixin:
         signals = mixin._detect_signals("PHASE_COMPLETE: phase-01")
         assert "PHASE_COMPLETE" in signals
 
+    def test_signal_constants_defined(self) -> None:
+        """Signal constants should be defined and match expected values."""
+        from ralph.app._mixin import _SIGNAL_LOOP, _SIGNAL_PHASE
+
+        assert _SIGNAL_LOOP == "LOOP_COMPLETE"
+        assert _SIGNAL_PHASE == "PHASE_COMPLETE"
+
+    def test_detect_signals_uses_constants(self) -> None:
+        """_detect_signals should return the constant values."""
+        from ralph.app._mixin import _SIGNAL_LOOP, _SIGNAL_PHASE
+
+        config = ConfigMother.config()
+        mixin = ConcreteMixin()
+        mixin._config = config  # type: ignore[attr-defined]
+
+        signals = mixin._detect_signals("output with LOOP_COMPLETE here")
+        assert _SIGNAL_LOOP in signals
+
+        signals = mixin._detect_signals("output with PHASE_COMPLETE here")
+        assert _SIGNAL_PHASE in signals
+
     def test_format_log_content(self) -> None:
         mixin = ConcreteMixin()
 

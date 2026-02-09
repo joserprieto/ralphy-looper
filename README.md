@@ -5,17 +5,41 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Typed](https://img.shields.io/badge/typing-strict-green.svg)](https://mypy-lang.org/)
 
-Full-featured Python orchestrator for AI coding loops with Clean Architecture.
+**Run AI coding assistants in automated loops with crash recovery, health monitoring, and multi-phase orchestration.**
 
-## Features
+Ralph solves the problem of manually babysitting AI coding sessions. Instead of watching Claude, Gemini, or Codex work and restarting them when they stall, Ralph runs them in a loop — detecting completion signals, handling errors with exponential backoff, and persisting state so you can resume after interruptions.
 
-- **Clean Architecture** - Hexagonal (Ports & Adapters)
-- **Multiple Backends** - Claude, Gemini, Codex (Strategy pattern)
-- **Async-native** - asyncio-based orchestration with health checks
-- **Type Safety** - Full type hints with mypy strict mode
-- **CLI** - Typer-based with rich output
-- **Testable** - 100+ tests (unit, integration, contract, smoke)
-- **Scaffolding** - `ralph init` creates project structure
+### Who is this for?
+
+- Developers using the [Ralph Wiggum technique](https://ghuntley.com/ralph/) for AI-assisted coding
+- Teams running long-running AI coding sessions that need supervision
+- Anyone who wants to automate multi-phase AI workflows with different prompts
+
+### Quick example
+
+```bash
+# Scaffold a project
+ralph init my-project && cd my-project
+
+# Edit your prompt, then run
+ralph run ralph.yaml
+```
+
+```
+============================================================
+  Ralph Loop - Main Phase
+============================================================
+
+Backend: claude
+Prompt: prompts/phase-01-main.md
+Max iterations: 30
+
+>>> Iteration 1 [phase-01]
+>>> Iteration 2 [phase-01]
+Completed: phase-01
+
+Loop completed successfully
+```
 
 ## Installation
 
@@ -36,6 +60,9 @@ ralph run ralph.yaml --dry-run
 
 # Run orchestrator
 ralph run ralph.yaml
+
+# Check state
+ralph status ralph.yaml
 
 # Show version
 ralph version
@@ -85,7 +112,12 @@ phases:
 | 5    | Health check abort                   |
 | 130  | Interrupted (SIGINT)                 |
 
-## Architecture
+---
+
+<details>
+<summary><strong>Architecture</strong></summary>
+
+Ralph follows **Hexagonal Architecture** (Ports & Adapters):
 
 ```
 ralph/
@@ -93,19 +125,24 @@ ralph/
 │   ├── backend.py      # BackendPort protocol
 │   ├── config.py       # ConfigPort + types
 │   ├── state.py        # StatePort protocol
+│   ├── logging.py      # IterationLogPort protocol
 │   ├── status.py       # HealthStatus, LoopStatus
 │   └── errors.py       # Domain errors
 ├── adapters/           # Implementations
 │   ├── backends/       # Claude, Gemini, Codex
 │   ├── config/         # YAML loader (ACL)
 │   ├── state/          # File state manager
+│   ├── logging/        # File iteration logger
 │   └── cli/            # Typer application
 └── app/                # Application layer
     ├── orchestrator.py  # Async orchestrator
     └── _mixin.py        # Shared orchestrator logic
 ```
 
-## Documentation
+</details>
+
+<details>
+<summary><strong>Documentation</strong></summary>
 
 | Document                                 | Description                          |
 |------------------------------------------|--------------------------------------|
@@ -114,6 +151,8 @@ ralph/
 | [docs/conventions/](docs/conventions/)   | Development conventions              |
 | [ROADMAP.md](ROADMAP.md)                 | Planned features and known issues    |
 | [CONTRIBUTING.md](CONTRIBUTING.md)       | Contribution guidelines              |
+
+</details>
 
 ## Development
 

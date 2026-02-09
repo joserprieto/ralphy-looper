@@ -20,6 +20,7 @@ from rich.console import Console
 from ralph import __version__
 from ralph.adapters.backends import get_backend
 from ralph.adapters.config import YamlConfigLoader
+from ralph.adapters.logging import FileIterationLogger
 from ralph.adapters.state import FileStateManager
 from ralph.app.orchestrator import Orchestrator
 from ralph.ports.config import ConfigError, OrchestratorConfig
@@ -319,8 +320,18 @@ PHASE_COMPLETE: phase-01
 """
 
 
+_DANGEROUS_FLAGS = {"--dangerously-skip-permissions", "--yolo", "--full-auto"}
+
+
 def _run_orchestrator(config: OrchestratorConfig) -> int:
     """Run the orchestrator."""
+    # Warn about permissive flags
+    active = _DANGEROUS_FLAGS & set(config.backend_flags or ())
+    if active:
+        console.print(
+            f"[bold yellow]Warning: Running with permissive flags: {', '.join(sorted(active))}[/]"
+        )
+
     backend = get_backend(
         config.backend_name,
         command=config.backend_command,
@@ -328,6 +339,11 @@ def _run_orchestrator(config: OrchestratorConfig) -> int:
         prompt_mode=config.backend_prompt_mode,
     )
     state_manager = FileStateManager(config.state_dir)
+    log_port = FileIterationLogger(
+        logs_dir=config.logs_dir,
+        max_log_files=config.max_log_files,
+        backend_name=backend.name,
+    )
 
     def on_status(status: LoopStatus) -> None:
         if status.state == LoopPhaseState.EXECUTING:
@@ -342,6 +358,7 @@ def _run_orchestrator(config: OrchestratorConfig) -> int:
         backend=backend,
         state_manager=state_manager,
         on_status_change=on_status,
+        log_port=log_port,
     )
 
     # Show current phase (read state to show correct phase when resuming)

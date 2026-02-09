@@ -12,6 +12,8 @@ from pathlib import Path
 
 from ralph.adapters.backends._mixin import _BackendMixin
 
+MAX_OUTPUT_BYTES: int = 10_485_760  # 10 MB
+
 
 class BaseBackend(_BackendMixin):
     """
@@ -45,6 +47,8 @@ class BaseBackend(_BackendMixin):
             )
 
             output = (stdout or b"").decode() + (stderr or b"").decode()
+            if len(output) > MAX_OUTPUT_BYTES:
+                output = output[:MAX_OUTPUT_BYTES] + "\n[Ralph] Output truncated"
             return (output, process.returncode or 0)
 
         except asyncio.CancelledError:

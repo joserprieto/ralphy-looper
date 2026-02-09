@@ -73,6 +73,31 @@ class TestBaseBackend:
         assert str(prompt_file) not in cmd
         assert cmd == ["cat"]
 
+    async def test_output_truncated_at_max_size(self, prompt_file: Path) -> None:
+        """Output exceeding MAX_OUTPUT_BYTES should be truncated."""
+        from ralph.adapters.backends.base import MAX_OUTPUT_BYTES
+
+        # Generate output larger than the limit by echoing a large payload
+        payload_size = 1024  # Use small limit for testing
+        original_max = MAX_OUTPUT_BYTES
+
+        # Monkey-patch the limit to a small value for testing
+        import ralph.adapters.backends.base as base_module
+
+        base_module.MAX_OUTPUT_BYTES = 100
+
+        try:
+            # Use python to generate large output
+            backend = ConcreteBackend(
+                command="python3",
+                flags=("-c", f"print('x' * {payload_size})"),
+            )
+            output, exit_code = await backend.execute(prompt_file, timeout=10)
+            assert exit_code == 0
+            assert len(output) <= 100 + 50  # Allow some slack for truncation message
+        finally:
+            base_module.MAX_OUTPUT_BYTES = original_max
+
     async def test_cancelled_error_handled(self, prompt_file: Path) -> None:
         """CancelledError during execution returns (-3) without leaving orphan."""
         import asyncio

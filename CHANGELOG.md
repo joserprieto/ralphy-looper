@@ -8,21 +8,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Bug Fixes
 
-* exclude .semver from end-of-file-fixer hook ([f522f84]())* security, correctness, and DX improvements (C1-C10) ([745c9b0]())
+* exclude .semver from end-of-file-fixer hook ([f522f84](https://github.com/joserprieto/ralph-orchestrator/commit/f522f84))
+* security, correctness, and DX improvements (C1-C10) ([745c9b0](https://github.com/joserprieto/ralph-orchestrator/commit/745c9b0))
 
 ### Documentation
 
-* document .semver exclusion from end-of-file-fixer hook ([abbf631]())
+* document .semver exclusion from end-of-file-fixer hook ([abbf631](https://github.com/joserprieto/ralph-orchestrator/commit/abbf631))
 
 ## [0.4.0](https://github.com/joserprieto/ralph-orchestrator/compare/v0.3.0...v0.4.0) (2026-02-09)
 
 ### Features
 
-* async-only unification, resilience features, E2E tests ([43aeefc]())* post-review remediation — async evolution, atomic state, Faker mothers ([ecab896]())
+* async-only unification, resilience features, E2E tests ([43aeefc](https://github.com/joserprieto/ralph-orchestrator/commit/43aeefc))
+* post-review remediation — async evolution, atomic state, Faker mothers ([ecab896](https://github.com/joserprieto/ralph-orchestrator/commit/ecab896))
 
 ### Documentation
 
-* add subagent support documentation and roadmap ([bf24bb0]())
+* add subagent support documentation and roadmap ([bf24bb0](https://github.com/joserprieto/ralph-orchestrator/commit/bf24bb0))
 
 ## [0.3.0] - 2026-02-08
 
