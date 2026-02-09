@@ -26,7 +26,7 @@ These hooks run automatically before every commit. If any hook fails, the commit
 | Hook                   | Source                                                             | Description                                                  |
 |------------------------|--------------------------------------------------------------------|--------------------------------------------------------------|
 | `trailing-whitespace`  | [pre-commit-hooks](https://github.com/pre-commit/pre-commit-hooks) | Trims trailing whitespace                                    |
-| `end-of-file-fixer`    | pre-commit-hooks                                                   | Ensures files end with a newline                             |
+| `end-of-file-fixer`    | pre-commit-hooks                                                   | Ensures files end with a newline (excludes `.semver`, see [below](#semver-exclusion)) |
 | `check-yaml`           | pre-commit-hooks                                                   | Validates YAML syntax                                        |
 | `check-toml`           | pre-commit-hooks                                                   | Validates TOML syntax                                        |
 | `check-merge-conflict` | pre-commit-hooks                                                   | Detects unresolved merge conflict markers                    |
@@ -52,6 +52,7 @@ repos:
         hooks:
             -   id: trailing-whitespace
             -   id: end-of-file-fixer
+                exclude: '^\.semver$'
             -   id: check-yaml
             -   id: check-toml
             -   id: check-merge-conflict
@@ -74,6 +75,29 @@ repos:
                 pass_filenames: false
                 stages: [ pre-push ]
 ```
+
+## Exclusions
+
+### `.semver` and `end-of-file-fixer` {#semver-exclusion}
+
+The `.semver` file is excluded from the `end-of-file-fixer` hook:
+
+```yaml
+- id: end-of-file-fixer
+  exclude: '^\.semver$'
+```
+
+**Why?** The `.semver` file is a plain-text version file managed by
+[commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version).
+Its built-in `plain-text` writer writes the version string **without** a trailing newline,
+which is the [convention in the Node/semver ecosystem](https://github.com/concourse/semver-resource/issues/30) —
+semver parsers may fail when encountering trailing whitespace (`\n`, `\r`, etc.).
+
+Without this exclusion, the release workflow breaks:
+
+1. `commit-and-tag-version` writes `0.4.0` (no `\n`) and stages the file
+2. `end-of-file-fixer` adds `\n` → file changes after staging
+3. The release commit fails because the staged content no longer matches the working tree
 
 ## Common Commands
 
