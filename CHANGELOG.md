@@ -4,6 +4,35 @@ All notable changes to **ralph-orchestrator** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.6.0](https://github.com/joserprieto/ralph-orchestrator/compare/v0.5.0...v0.6.0) (2026-02-09)
+
+### Added
+
+- **Phase Verification Agents**: multi-agent concurrent verification post-phase (ADR-016)
+- `VerificationPort` protocol and `VerificationResult` frozen dataclass in `ralph/ports/verification.py`
+- Consensus logic: `resolve_min_pass()` and `check_consensus()` pure functions in `ralph/ports/consensus.py`
+- `BackendVerifier` adapter that composes a `BackendPort` to run verification prompts (`ralph/adapters/verification/`)
+- Orchestrator verification gate: after `PHASE_COMPLETE` or `LOOP_COMPLETE`, N verifiers run in parallel via `asyncio.gather()`
+- Configurable consensus strategies: `all`, `majority`, `any` with explicit `min_pass` override
+- Feedback loop: on verification failure, re-executes phase with prompt enriched by failing verifier feedback
+- `--skip-verification` CLI flag to bypass verification even when configured
+- Exit code 6 for verification failure (retries exhausted or abort policy)
+- `LoopPhaseState.VERIFYING` status enum member
+- Per-phase verification overrides: `verify`, `verification_backends`, `verification_prompt`, `verification_consensus`, `min_pass`
+- Global verification config: `verify_phases`, `verification_backends`, `verification_consensus`, `on_verification_failure`, `max_verification_retries`
+- `FakeVerifier` and `VerificationMother` test mothers
+- ADR-016: Phase Verification Agents architecture decision record
+- `docs/verification.md` documentation with D2 architecture diagrams
+- 110 new tests across all 5 pyramid levels (unit, integration, contract, E2E, smoke) — 272 total
+
+### Changed
+
+- `Orchestrator.__init__()` accepts optional `verifiers` and `skip_verification` parameters
+- `_run_phase()` signal detection now routes both `PHASE_COMPLETE` and `LOOP_COMPLETE` through the verification gate
+- `YamlConfigLoader` parses and validates verification configuration fields
+- `_preflight_checks()` validates verification backends exist in registry and prompt files exist
+- CLI `on_status()` callback handles `LoopPhaseState.VERIFYING` state
+
 ## [0.5.0](https://github.com/joserprieto/ralph-orchestrator/compare/v0.4.2...v0.5.0) (2026-02-09)
 
 ### Added
