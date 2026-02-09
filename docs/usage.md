@@ -1,6 +1,6 @@
 # Usage Guide
 
-Complete guide for installing, configuring, and running Ralph Orchestrator v0.4.0.
+Complete guide for installing, configuring, and running Ralph Orchestrator.
 
 ---
 
@@ -373,21 +373,33 @@ Ralph provides the following CLI commands:
 Run the orchestrator loop.
 
 ```bash
-ralph run [CONFIG] [--dry-run]
+ralph run [CONFIG] [--dry-run] [--quiet]
 ```
 
 | Argument / Option | Default        | Description                                          |
 |-------------------|----------------|------------------------------------------------------|
 | `CONFIG`          | `ralph.yaml`   | Path to the configuration file                       |
 | `--dry-run`, `-n` | (off)          | Validate config and pre-flight checks without running |
+| `--quiet`, `-q`   | (off)          | Suppress real-time backend output streaming           |
 
 ```bash
-# Run with defaults
+# Run with defaults (streaming output enabled)
 ralph run
 
 # Validate only
 ralph run --dry-run ralph.yaml
+
+# Run without backend output streaming
+ralph run --quiet ralph.yaml
 ```
+
+#### Output streaming
+
+By default, Ralph streams backend stdout to the terminal in real time as each line is produced. This lets you
+monitor backend progress during long-running iterations.
+
+Use `--quiet` / `-q` to suppress this streaming output. Status messages (iteration headers, phase completions,
+errors) are always displayed regardless of this flag.
 
 ### `ralph status`
 
@@ -669,27 +681,17 @@ orchestrator:
 
 ## 10. Known Limitations
 
-### Output capture prevents real-time streaming
+### stderr pipe buffering
 
-Ralph captures backend output (`stdout` and `stderr`) via pipes in order to detect completion signals
-(`LOOP_COMPLETE`, `PHASE_COMPLETE`) in the backend's output. This is done by collecting `stdout` and `stderr` after
-the process finishes each iteration.
+Ralph reads stdout line-by-line for real-time streaming, but reads stderr in bulk after stdout is fully drained. If a
+backend writes a very large amount of data to stderr, the pipe buffer could theoretically fill and cause a deadlock.
+In practice, LLM CLIs write very little to stderr. A concurrent stderr reader is planned for a future release if needed.
 
-As a consequence, **real-time streaming of backend output to the terminal is not available**. You will not see the
-backend's output as it runs; instead, the full output is written to the iteration log file after each iteration
-completes.
+### Backend stdout buffering
 
-This is a known trade-off: signal detection requires reading the output programmatically, which is incompatible with
-passing `stdout`/`stderr` directly through to the terminal. Real-time streaming with concurrent signal detection is
-planned for a future release.
-
-**Workaround:** To monitor progress during long iterations, you can tail the most recent log file in a separate
-terminal:
-
-```bash
-# Watch for new log files and tail them
-ls -t logs/*.log | head -1 | xargs tail -f
-```
+Some backends may use block buffering instead of line buffering for stdout. In this case, output may not stream
+smoothly — lines may arrive in bursts rather than one at a time. Shell `echo` commands flush by default. Python
+scripts need `flush=True` on `print()` or the `-u` flag for unbuffered output.
 
 ---
 

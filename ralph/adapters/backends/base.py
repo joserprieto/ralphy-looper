@@ -8,6 +8,8 @@ Inherits shared logic from _BackendMixin (ADR-009).
 from __future__ import annotations
 
 import asyncio
+import contextlib
+from collections.abc import Callable
 from pathlib import Path
 
 from ralph.adapters.backends._mixin import _BackendMixin
@@ -23,7 +25,13 @@ class BaseBackend(_BackendMixin):
     _default_prompt_mode (inherited from _BackendMixin).
     """
 
-    async def execute(self, prompt_file: Path, timeout: int) -> tuple[str, int]:
+    async def execute(
+        self,
+        prompt_file: Path,
+        timeout: int,
+        *,
+        on_output: Callable[[str], None] | None = None,
+    ) -> tuple[str, int]:
         """Execute the backend asynchronously and return (output, exit_code)."""
         cmd = self.build_command(prompt_file)
 
@@ -41,12 +49,35 @@ class BaseBackend(_BackendMixin):
                 start_new_session=True,
             )
 
-            stdout, stderr = await asyncio.wait_for(
-                process.communicate(input=stdin_input),
-                timeout=timeout,
-            )
+            # Write stdin and close before reading stdout (avoids pipe deadlock)
+            if stdin_input and process.stdin is not None:
+                process.stdin.write(stdin_input)
+                await process.stdin.drain()
+                process.stdin.close()
+                await process.stdin.wait_closed()
 
-            output = (stdout or b"").decode() + (stderr or b"").decode()
+            # Stream stdout line-by-line with callback
+            stdout_chunks: list[str] = []
+
+            async def _read_stdout() -> None:
+                assert process is not None and process.stdout is not None  # noqa: S101
+                async for raw_line in process.stdout:
+                    line = raw_line.decode(errors="replace")
+                    stdout_chunks.append(line)
+                    if on_output is not None:
+                        with contextlib.suppress(Exception):
+                            on_output(line)
+
+            await asyncio.wait_for(_read_stdout(), timeout=timeout)
+
+            # Read remaining stderr after stdout is drained
+            stderr_data = b""
+            if process.stderr is not None:
+                stderr_data = await process.stderr.read()
+
+            await process.wait()
+
+            output = "".join(stdout_chunks) + stderr_data.decode(errors="replace")
             if len(output) > MAX_OUTPUT_BYTES:
                 output = output[:MAX_OUTPUT_BYTES] + "\n[Ralph] Output truncated"
             return (output, process.returncode or 0)

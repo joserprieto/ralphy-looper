@@ -4,6 +4,28 @@ All notable changes to **ralph-orchestrator** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.0](https://github.com/joserprieto/ralph-orchestrator/compare/v0.4.2...v0.5.0) (2026-02-09)
+
+### Added
+
+- Real-time output streaming: backend stdout is now streamed line-by-line to the terminal during execution via async pipe tee (ADR-015)
+- `--quiet` / `-q` CLI flag to suppress backend output streaming
+- `OutputCallback` type alias in `ralph/ports/backend.py` for typed streaming callbacks
+- `on_output` parameter to `BackendPort.execute()` and `Orchestrator.__init__()`
+- `format_log_content()` standalone function in `ralph/ports/logging.py`
+- ADR-015: Real-Time Output Streaming via Async Pipe Tee
+
+### Changed
+
+- `BaseBackend.execute()` replaced `process.communicate()` with `async for line in process.stdout` for line-by-line streaming
+- `FileIterationLogger` now imports `format_log_content` from `ralph/ports/logging.py` instead of `ralph.app._mixin` (hexagonal violation fix)
+- `_OrchestratorMixin._format_log_content()` now delegates to the standalone `format_log_content()` function
+- Updated `docs/usage.md`: documented `--quiet` flag, removed "no real-time streaming" known limitation
+
+### Fixed
+
+- Hexagonal architecture violation: `ralph/adapters/logging/file_logger.py` no longer imports from `ralph.app._mixin` (adapter → app layer dependency removed)
+
 ## [0.4.2](https://github.com/joserprieto/ralph-orchestrator/compare/v0.4.1...v0.4.2) (2026-02-09)
 
 ### Features

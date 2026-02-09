@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from ralph.app._mixin import _SIGNAL_LOOP, _SIGNAL_PHASE, _OrchestratorMixin
-from ralph.ports.backend import BackendPort
+from ralph.ports.backend import BackendPort, OutputCallback
 from ralph.ports.config import OrchestratorConfig, PhaseConfig
 from ralph.ports.errors import classify_exit_code
 from ralph.ports.logging import IterationLogPort
@@ -39,12 +39,14 @@ class Orchestrator(_OrchestratorMixin):
         state_manager: StatePort,
         *,
         on_status_change: Callable[[LoopStatus], None] | None = None,
+        on_output: OutputCallback | None = None,
         log_port: IterationLogPort | None = None,
     ) -> None:
         self._config = config
         self._backend = backend
         self._state_manager = state_manager
         self._on_status_change = on_status_change
+        self._on_output = on_output
         self._log_port = log_port
 
         self._state: LoopState | None = None
@@ -153,7 +155,11 @@ class Orchestrator(_OrchestratorMixin):
             iter_start = time.time()
             self._last_heartbeat = iter_start
 
-            output, exit_code = await self._backend.execute(phase.prompt, timeout)
+            output, exit_code = await self._backend.execute(
+                phase.prompt,
+                timeout,
+                on_output=self._on_output,
+            )
 
             self._last_heartbeat = time.time()
             duration = self._last_heartbeat - iter_start

@@ -65,23 +65,18 @@ class _OrchestratorMixin:
         duration: float,
         signals: list[str],
     ) -> str:
-        """Build structured log file content."""
-        return f"""================================================================================
-{header}
-================================================================================
-Timestamp:   {timestamp_iso}
-Phase:       {phase_id}
-Iteration:   {iteration}
-Backend:     {backend_name}
-Command:     {command_str}
-================================================================================
+        """Build structured log file content (delegates to standalone function)."""
+        from ralph.ports.logging import format_log_content
 
-[OUTPUT]
-{output}
-
-================================================================================
-Exit Code:   {exit_code}
-Duration:    {duration:.1f}s
-Signals:     {", ".join(signals) if signals else "None"}
-================================================================================
-"""
+        return format_log_content(
+            header=header,
+            timestamp_iso=timestamp_iso,
+            phase_id=phase_id,
+            iteration=iteration,
+            backend_name=backend_name,
+            command_str=command_str,
+            output=output,
+            exit_code=exit_code,
+            duration=duration,
+            signals=signals,
+        )

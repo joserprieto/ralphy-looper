@@ -8,6 +8,7 @@ Uses Faker for unique default values.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from faker import Faker
@@ -51,10 +52,19 @@ class FakeBackend:
     def build_command(self, prompt_file: Path) -> list[str]:
         return ["fake", str(prompt_file)]
 
-    async def execute(self, prompt_file: Path, timeout: int) -> tuple[str, int]:
+    async def execute(
+        self,
+        prompt_file: Path,
+        timeout: int,
+        *,
+        on_output: Callable[[str], None] | None = None,
+    ) -> tuple[str, int]:
         if self._responses and self._call_count < len(self._responses):
             result = self._responses[self._call_count]
             self._call_count += 1
+            if on_output is not None:
+                for line in result[0].splitlines(keepends=True):
+                    on_output(line)
             return result
         output = (
             self._outputs[self._call_count]
@@ -62,6 +72,9 @@ class FakeBackend:
             else self._default_output
         )
         self._call_count += 1
+        if on_output is not None:
+            for line in output.splitlines(keepends=True):
+                on_output(line)
         return (output, self._exit_code)
 
     @property

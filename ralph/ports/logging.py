@@ -43,3 +43,38 @@ class IterationLogPort(Protocol):
     def rotate_logs(self) -> None:
         """Remove old log files exceeding the configured maximum."""
         ...
+
+
+def format_log_content(
+    *,
+    header: str,
+    timestamp_iso: str,
+    phase_id: str,
+    iteration: int,
+    backend_name: str,
+    command_str: str,
+    output: str,
+    exit_code: int,
+    duration: float,
+    signals: list[str],
+) -> str:
+    """Build structured log file content."""
+    return f"""================================================================================
+{header}
+================================================================================
+Timestamp:   {timestamp_iso}
+Phase:       {phase_id}
+Iteration:   {iteration}
+Backend:     {backend_name}
+Command:     {command_str}
+================================================================================
+
+[OUTPUT]
+{output}
+
+================================================================================
+Exit Code:   {exit_code}
+Duration:    {duration:.1f}s
+Signals:     {", ".join(signals) if signals else "None"}
+================================================================================
+"""

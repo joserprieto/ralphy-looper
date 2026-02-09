@@ -6,6 +6,7 @@ These tests ensure structural typing compliance without runtime_checkable.
 
 from __future__ import annotations
 
+import inspect
 from pathlib import Path
 
 from ralph.adapters.backends.claude import ClaudeBackend
@@ -13,6 +14,7 @@ from ralph.adapters.backends.codex import CodexBackend
 from ralph.adapters.backends.gemini import GeminiBackend
 from ralph.adapters.config.yaml_loader import YamlConfigLoader
 from ralph.adapters.state import FileStateManager
+from tests.mothers.backend_mother import FakeBackend
 
 
 class TestBackendContracts:
@@ -37,6 +39,17 @@ class TestBackendContracts:
 
     def test_codex_satisfies_protocol(self) -> None:
         self._verify_backend_protocol(CodexBackend())
+
+    def test_backend_execute_accepts_on_output(self) -> None:
+        """All backends must accept keyword-only on_output parameter."""
+        for backend_cls in (ClaudeBackend, CodexBackend, GeminiBackend, FakeBackend):
+            sig = inspect.signature(backend_cls.execute)  # type: ignore[arg-type]
+            assert "on_output" in sig.parameters, (
+                f"{backend_cls.__name__}.execute() missing on_output parameter"
+            )
+            param = sig.parameters["on_output"]
+            assert param.kind == inspect.Parameter.KEYWORD_ONLY
+            assert param.default is None
 
 
 class TestInfrastructureContracts:

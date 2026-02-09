@@ -56,6 +56,12 @@ def run(
         "-n",
         help="Validate config and pre-flight checks without running",
     ),
+    quiet: bool = typer.Option(
+        False,
+        "--quiet",
+        "-q",
+        help="Suppress backend output streaming",
+    ),
 ) -> None:
     """
     Run the Ralph Loop orchestrator.
@@ -84,7 +90,7 @@ def run(
         console.print("[bold green]All pre-flight checks passed[/]")
         raise typer.Exit(0)
 
-    exit_code = _run_orchestrator(orchestrator_config)
+    exit_code = _run_orchestrator(orchestrator_config, quiet=quiet)
 
     # Report result
     if exit_code == 0:
@@ -323,7 +329,7 @@ PHASE_COMPLETE: phase-01
 _DANGEROUS_FLAGS = {"--dangerously-skip-permissions", "--yolo", "--full-auto"}
 
 
-def _run_orchestrator(config: OrchestratorConfig) -> int:
+def _run_orchestrator(config: OrchestratorConfig, *, quiet: bool = False) -> int:
     """Run the orchestrator."""
     # Warn about permissive flags
     active = _DANGEROUS_FLAGS & set(config.backend_flags or ())
@@ -353,11 +359,15 @@ def _run_orchestrator(config: OrchestratorConfig) -> int:
         elif status.state == LoopPhaseState.ERROR:
             console.print(f"[bold red]Error: {status.output_preview}[/]")
 
+    def _on_output(line: str) -> None:
+        console.print(line, end="", highlight=False, markup=False)
+
     orchestrator = Orchestrator(
         config=config,
         backend=backend,
         state_manager=state_manager,
         on_status_change=on_status,
+        on_output=None if quiet else _on_output,
         log_port=log_port,
     )
 

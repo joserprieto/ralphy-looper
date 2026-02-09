@@ -422,7 +422,13 @@ class TestOrchestratorHealthCheck:
         class HangingBackend(FakeBackend):
             """Backend that never returns — simulates a hung process."""
 
-            async def execute(self, prompt_file: Path, timeout: int) -> tuple[str, int]:
+            async def execute(
+                self,
+                prompt_file: Path,
+                timeout: int,
+                *,
+                on_output: object = None,
+            ) -> tuple[str, int]:
                 self._call_count += 1
                 await asyncio.sleep(999)
                 return ("", 0)  # pragma: no cover
@@ -459,6 +465,56 @@ class TestOrchestratorHealthCheck:
             health_check_interval_seconds=1,
             health_timeout_multiplier=2.0,
             backend_timeout_seconds=10,
+        )
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+        )
+        exit_code = await orch.run()
+        assert exit_code == 0
+
+
+class TestOrchestratorStreaming:
+    """Tests for output streaming callback."""
+
+    @pytest.fixture
+    def prompt_file(self, tmp_path: Path) -> Path:
+        p = tmp_path / "prompt.md"
+        p.write_text("test prompt")
+        return p
+
+    async def test_on_output_callback_invoked(self, tmp_path: Path, prompt_file: Path) -> None:
+        """on_output callback receives lines from FakeBackend."""
+        lines: list[str] = []
+        backend = BackendMother.fake(output="line1\nline2\nPHASE_COMPLETE\n")
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file),),
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+        )
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+            on_output=lambda line: lines.append(line),
+        )
+        exit_code = await orch.run()
+        assert exit_code == 0
+        assert len(lines) > 0
+        assert any("line1" in line for line in lines)
+
+    async def test_on_output_none_works(self, tmp_path: Path, prompt_file: Path) -> None:
+        """Orchestrator without on_output callback works normally."""
+        backend = BackendMother.fake(output="PHASE_COMPLETE")
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file),),
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
         )
         state_mgr = StateMother.fake_manager()
 

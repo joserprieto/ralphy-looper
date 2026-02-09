@@ -11,8 +11,8 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ralph.app._mixin import _OrchestratorMixin
 from ralph.ports.config import PhaseConfig
+from ralph.ports.logging import format_log_content
 
 
 class FileIterationLogger:
@@ -27,7 +27,6 @@ class FileIterationLogger:
         self._logs_dir = logs_dir
         self._max_log_files = max_log_files
         self._backend_name = backend_name
-        self._formatter = _OrchestratorMixin()
 
     def log_iteration(
         self,
@@ -48,7 +47,7 @@ class FileIterationLogger:
         filename = f"{timestamp.strftime('%Y-%m-%d_%H-%M-%S')}_{phase.id}_iter{iteration:03d}.log"
         log_path = self._logs_dir / filename
 
-        content = self._formatter._format_log_content(
+        content = format_log_content(
             header="RALPH LOOP - ITERATION LOG",
             timestamp_iso=timestamp.isoformat(),
             phase_id=phase.id,

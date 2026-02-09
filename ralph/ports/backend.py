@@ -8,8 +8,11 @@ implementation details. All backends are async-native.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
+
+OutputCallback = Callable[[str], None]
 
 
 class BackendPort(Protocol):
@@ -31,13 +34,20 @@ class BackendPort(Protocol):
         """Build the command list for subprocess execution."""
         ...
 
-    async def execute(self, prompt_file: Path, timeout: int) -> tuple[str, int]:
+    async def execute(
+        self,
+        prompt_file: Path,
+        timeout: int,
+        *,
+        on_output: OutputCallback | None = None,
+    ) -> tuple[str, int]:
         """
         Execute the backend asynchronously.
 
         Args:
             prompt_file: Path to the prompt file.
             timeout: Maximum execution time in seconds.
+            on_output: Optional callback invoked with each line of stdout.
 
         Returns:
             Tuple of (combined stdout+stderr output, exit code).

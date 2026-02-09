@@ -209,3 +209,28 @@ class TestInitCommand:
         # Existing file should NOT be overwritten
         assert yaml_path.read_text() == "custom: content"
         assert "Skipped" in result.output
+
+
+class TestQuietFlag:
+    """Tests for --quiet flag."""
+
+    def test_run_accepts_quiet_flag(self) -> None:
+        """The --quiet/-q flag should be available on the run command."""
+        result = subprocess.run(
+            [sys.executable, "-m", "ralph", "run", "--help"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        assert result.returncode == 0
+        assert "--quiet" in result.stdout
+
+    def test_run_quiet_short_flag(self) -> None:
+        """The -q short flag should be available."""
+        result = subprocess.run(
+            [sys.executable, "-m", "ralph", "run", "--help"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        assert "-q" in result.stdout
