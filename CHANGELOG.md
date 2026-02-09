@@ -4,6 +4,16 @@ All notable changes to **ralph-orchestrator** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.4.1](https://github.com/joserprieto/ralph-orchestrator/compare/v0.4.0...v0.4.1) (2026-02-09)
+
+### Bug Fixes
+
+* exclude .semver from end-of-file-fixer hook ([f522f84]())* security, correctness, and DX improvements (C1-C10) ([745c9b0]())
+
+### Documentation
+
+* document .semver exclusion from end-of-file-fixer hook ([abbf631]())
+
 ## [0.4.0](https://github.com/joserprieto/ralph-orchestrator/compare/v0.3.0...v0.4.0) (2026-02-09)
 
 ### Features
