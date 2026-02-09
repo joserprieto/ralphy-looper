@@ -7,7 +7,7 @@ and that each call produces unique defaults (not hardcoded).
 
 from __future__ import annotations
 
-from tests.mothers.backend_mother import BackendMother, FakeAsyncBackend, FakeBackend
+from tests.mothers.backend_mother import BackendMother, FakeBackend
 from tests.mothers.config_mother import ConfigMother
 from tests.mothers.state_mother import StateMother
 
@@ -65,20 +65,9 @@ class TestBackendMotherFaker:
         b = BackendMother.fake(output="custom output")
         assert b._default_output == "custom output"
 
-    def test_fake_async_generates_unique_output(self) -> None:
-        """Two default async fakes should have different output."""
-        b1 = BackendMother.fake_async()
-        b2 = BackendMother.fake_async()
-        assert b1._default_output != b2._default_output
-
     def test_fake_backend_has_name(self) -> None:
         """Fake backend has a generated name."""
         b = FakeBackend()
-        assert len(b.name) > 0
-
-    def test_fake_async_backend_has_name(self) -> None:
-        """Fake async backend has a generated name."""
-        b = FakeAsyncBackend()
         assert len(b.name) > 0
 
 

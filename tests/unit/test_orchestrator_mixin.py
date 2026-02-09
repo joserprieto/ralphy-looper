@@ -66,6 +66,33 @@ class TestOrchestratorMixin:
         assert len(errors) == 1
         assert "not found" in errors[0].lower() or "Prompt file not found" in errors[0]
 
+    def test_signal_not_detected_as_substring(self) -> None:
+        """'NOT_PHASE_COMPLETE' should NOT trigger PHASE_COMPLETE detection."""
+        config = ConfigMother.config()
+        mixin = ConcreteMixin()
+        mixin._config = config  # type: ignore[attr-defined]
+
+        signals = mixin._detect_signals("NOT_PHASE_COMPLETE")
+        assert "PHASE_COMPLETE" not in signals
+
+    def test_signal_detected_at_line_boundary(self) -> None:
+        """Signal on its own line should be detected."""
+        config = ConfigMother.config()
+        mixin = ConcreteMixin()
+        mixin._config = config  # type: ignore[attr-defined]
+
+        signals = mixin._detect_signals("output\nPHASE_COMPLETE\nmore")
+        assert "PHASE_COMPLETE" in signals
+
+    def test_signal_detected_with_suffix(self) -> None:
+        """'PHASE_COMPLETE: phase-01' should detect PHASE_COMPLETE."""
+        config = ConfigMother.config()
+        mixin = ConcreteMixin()
+        mixin._config = config  # type: ignore[attr-defined]
+
+        signals = mixin._detect_signals("PHASE_COMPLETE: phase-01")
+        assert "PHASE_COMPLETE" in signals
+
     def test_format_log_content(self) -> None:
         mixin = ConcreteMixin()
 

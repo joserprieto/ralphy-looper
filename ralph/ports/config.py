@@ -92,6 +92,17 @@ class OrchestratorConfig:
     health_timeout_multiplier: float = 2.0
     """Async mode: unhealthy if no heartbeat for timeout * multiplier."""
 
+    # Log rotation
+    max_log_files: int = 100
+    """Maximum number of log files to keep. 0 = unlimited."""
+
+    # Retry backoff
+    retry_base_delay_seconds: float = 1.0
+    """Base delay for exponential backoff on error (seconds)."""
+
+    retry_max_delay_seconds: float = 60.0
+    """Maximum delay for exponential backoff (seconds)."""
+
     # Paths
     state_dir: Path = field(default_factory=lambda: Path("state"))
     """Directory for state persistence."""

@@ -7,16 +7,16 @@ to interact with the external world. Adapters implement these contracts.
 
 from __future__ import annotations
 
-from ralph.ports.async_backend import AsyncBackendPort
 from ralph.ports.backend import BackendPort
 from ralph.ports.config import ConfigPort, OrchestratorConfig, PhaseConfig
+from ralph.ports.errors import ErrorKind, classify_exit_code
 from ralph.ports.state import LoopState, StatePort
 from ralph.ports.status import HealthStatus, LoopPhaseState, LoopStatus
 
 __all__ = [
-    "AsyncBackendPort",
     "BackendPort",
     "ConfigPort",
+    "ErrorKind",
     "HealthStatus",
     "LoopPhaseState",
     "LoopState",
@@ -24,4 +24,5 @@ __all__ = [
     "OrchestratorConfig",
     "PhaseConfig",
     "StatePort",
+    "classify_exit_code",
 ]

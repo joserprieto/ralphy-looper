@@ -2,20 +2,25 @@
 name = "ralph-orchestrator"
 version = "0.3.0"
 description = "AI coding assistant loop orchestrator"
-authors = ["Ralph Genesis Team"]
+authors = [
+  "Jose R. Prieto <hi@joserprieto.es>",
+  "Claude (Anthropic) <noreply@anthropic.com>",
+  "Gemini (Google) <noreply@google.com>",
+  "Codex (OpenAI) <noreply@openai.com>",
+]
 license = "MIT"
 readme = "README.md"
-packages = [{include = "ralph"}]
+packages = [{ include = "ralph" }]
 homepage = "https://github.com/joserprieto/ralph-orchestrator"
 repository = "https://github.com/joserprieto/ralph-orchestrator"
 documentation = "https://github.com/joserprieto/ralph-orchestrator/blob/main/docs/usage.md"
 keywords = ["orchestrator", "ai", "coding-assistant", "asyncio", "hexagonal-architecture"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
-    "License :: OSI Approved :: MIT License",
-    "Programming Language :: Python :: 3.11",
-    "Topic :: Software Development :: Build Tools",
-    "Typing :: Typed",
+  "Development Status :: 3 - Alpha",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.11",
+  "Topic :: Software Development :: Build Tools",
+  "Typing :: Typed",
 ]
 
 [tool.poetry.dependencies]
@@ -55,9 +60,9 @@ line-length = 100
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM"]
 ignore = [
-    "E501",   # Line length handled by formatter
-    "B008",   # Function calls in argument defaults (needed for Typer)
-    "UP036",  # Version block check - we want the runtime check
+  "E501", # Line length handled by formatter
+  "B008", # Function calls in argument defaults (needed for Typer)
+  "UP036", # Version block check - we want the runtime check
 ]
 
 [tool.pytest.ini_options]

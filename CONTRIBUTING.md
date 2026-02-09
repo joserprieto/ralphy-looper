@@ -17,7 +17,8 @@ make hooks/install
 make qa
 ```
 
-> **Important**: `make hooks/install` sets up pre-commit and pre-push hooks that enforce code quality automatically. See [docs/conventions/hooks.md](docs/conventions/hooks.md) for details.
+> **Important**: `make hooks/install` sets up pre-commit and pre-push hooks that enforce code quality automatically.
+> See [docs/conventions/hooks.md](docs/conventions/hooks.md) for details.
 
 ## Development Workflow
 
@@ -42,30 +43,30 @@ We use [Conventional Commits](https://www.conventionalcommits.org/):
 
 ### Types
 
-| Type | Description |
-|------|-------------|
-| `feat` | New feature |
-| `fix` | Bug fix |
-| `docs` | Documentation only |
-| `style` | Formatting, no code change |
+| Type       | Description                             |
+|------------|-----------------------------------------|
+| `feat`     | New feature                             |
+| `fix`      | Bug fix                                 |
+| `docs`     | Documentation only                      |
+| `style`    | Formatting, no code change              |
 | `refactor` | Code change that neither fixes nor adds |
-| `perf` | Performance improvement |
-| `test` | Adding or correcting tests |
-| `build` | Build system or dependencies |
-| `ci` | CI configuration |
-| `chore` | Other changes (maintenance) |
+| `perf`     | Performance improvement                 |
+| `test`     | Adding or correcting tests              |
+| `build`    | Build system or dependencies            |
+| `ci`       | CI configuration                        |
+| `chore`    | Other changes (maintenance)             |
 
 ### Scopes
 
-| Scope | Description |
-|-------|-------------|
+| Scope          | Description              |
+|----------------|--------------------------|
 | `orchestrator` | Core orchestration logic |
-| `backend` | Backend adapters |
-| `cli` | CLI interface |
-| `config` | Configuration loading |
-| `state` | State persistence |
-| `ports` | Port definitions |
-| `deps` | Dependencies |
+| `backend`      | Backend adapters         |
+| `cli`          | CLI interface            |
+| `config`       | Configuration loading    |
+| `state`        | State persistence        |
+| `ports`        | Port definitions         |
+| `deps`         | Dependencies             |
 
 ### Examples
 
@@ -95,14 +96,16 @@ make test/cov        # Tests with coverage
 - **Mock external deps**: No test should depend on external services
 - **Port-based mocking**: Mock at port boundaries, not implementation details
 
+See [docs/conventions/testing.md](docs/conventions/testing.md) for the full testing strategy and pyramid.
+
 ## Git Hooks
 
 The project uses [pre-commit](https://pre-commit.com/) to run quality checks automatically:
 
-| Stage | What runs | When |
-|-------|-----------|------|
+| Stage          | What runs                                                                 | When               |
+|----------------|---------------------------------------------------------------------------|--------------------|
 | **pre-commit** | trailing whitespace, end-of-file, YAML/TOML check, ruff lint, ruff format | Every `git commit` |
-| **pre-push** | `make qa/pre-push` (lint + typecheck + all 157 tests) | Every `git push` |
+| **pre-push**   | `make qa/pre-push` (lint + typecheck + all 157 tests)                     | Every `git push`   |
 
 ```bash
 # Install hooks (do this once after cloning)
@@ -132,9 +135,8 @@ make qa/pre-push     # Full CI pipeline locally
 
 Ralph follows **Clean Architecture** (pragmatic) with:
 
-- **Vertical Slicing** — Features organized by domain, not by layer
-- **Screaming Architecture** — Directory structure reveals intent
-- **Ports & Adapters** — Contracts define boundaries, implementations are pluggable
+- **Hexagonal (Ports & Adapters)** — Contracts define boundaries, implementations are pluggable
+- **Dependency Inversion** — Core logic depends on ports, not on adapters
 
 ### Key Rules
 

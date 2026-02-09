@@ -6,19 +6,20 @@ How Claude Code's Task tool (subagent spawning) works in headless/non-interactiv
 
 ## Overview
 
-Claude Code can spawn subagents via the `Task` tool even when running in headless mode (`claude -p`). This enables multi-agent patterns where the main agent delegates work to specialized subagents.
+Claude Code can spawn subagents via the `Task` tool even when running in headless mode (`claude -p`). This enables
+multi-agent patterns where the main agent delegates work to specialized subagents.
 
 ## Key Findings
 
 ### It Works, But With Caveats
 
-| Feature | Status | Notes |
-|---------|--------|-------|
-| Task tool available | Yes | Works in `-p` mode |
-| Interactive permissions | No | Cannot prompt user mid-execution |
-| Pre-approval required | Yes | Must use `--allowedTools` |
-| MCP tools in background subagents | No | Not available |
-| Turn limits | Enforced | Max iterations before timeout |
+| Feature                           | Status   | Notes                            |
+|-----------------------------------|----------|----------------------------------|
+| Task tool available               | Yes      | Works in `-p` mode               |
+| Interactive permissions           | No       | Cannot prompt user mid-execution |
+| Pre-approval required             | Yes      | Must use `--allowedTools`        |
+| MCP tools in background subagents | No       | Not available                    |
+| Turn limits                       | Enforced | Max iterations before timeout    |
 
 ### Required Configuration
 
@@ -31,12 +32,14 @@ claude -p "your prompt here" \
 ```
 
 **Critical**: The `--allowedTools` must include:
+
 - `Task` - Required to spawn subagents
 - All tools the subagent might need (Read, Edit, Bash, etc.)
 
 ### Failure Modes
 
-1. **Missing tool permission**: If a subagent needs a tool not in `--allowedTools`, that specific tool call fails silently but the subagent continues
+1. **Missing tool permission**: If a subagent needs a tool not in `--allowedTools`, that specific tool call fails
+   silently but the subagent continues
 2. **No clarification possible**: Subagents cannot ask the user questions
 3. **Background vs foreground**: Background subagents have stricter limitations
 
@@ -50,6 +53,7 @@ By default, subagents inherit the model from the parent agent. To use different 
 ```
 
 The `Task` tool accepts a `model` parameter:
+
 - `sonnet` - Claude Sonnet
 - `opus` - Claude Opus
 - `haiku` - Claude Haiku
@@ -59,6 +63,7 @@ The `Task` tool accepts a `model` parameter:
 ### Current Behavior
 
 Ralph launches Claude with:
+
 ```bash
 claude -p "{prompt}" --output-format json
 ```
@@ -91,21 +96,22 @@ If the prompt instructs Claude to use subagents, it may or may not work dependin
    ```
 
 3. **Consider model selection**:
-   - Main agent: Opus (best reasoning for task decomposition)
-   - Exploration subagents: Haiku (fast, cheap)
-   - Implementation subagents: Opus (quality code)
+    - Main agent: Opus (best reasoning for task decomposition)
+    - Exploration subagents: Haiku (fast, cheap)
+    - Implementation subagents: Opus (quality code)
 
 ## Cost Considerations
 
 Using subagents affects token consumption:
 
-| Pattern | Token Usage | Cost Impact |
-|---------|-------------|-------------|
-| Single agent, long context | High (context accumulates) | Medium |
-| Main + exploration subagents | Medium (fresh contexts) | Lower |
-| Main + implementation subagents | Medium-High | Similar |
+| Pattern                         | Token Usage                | Cost Impact |
+|---------------------------------|----------------------------|-------------|
+| Single agent, long context      | High (context accumulates) | Medium      |
+| Main + exploration subagents    | Medium (fresh contexts)    | Lower       |
+| Main + implementation subagents | Medium-High                | Similar     |
 
-Fresh context in subagents can actually **reduce** total token usage compared to a single long-running agent with degraded context.
+Fresh context in subagents can actually **reduce** total token usage compared to a single long-running agent with
+degraded context.
 
 ## Configuration Options
 
@@ -114,6 +120,7 @@ Fresh context in subagents can actually **reduce** total token usage compared to
 ```bash
 claude -p "{prompt}" --output-format json
 ```
+
 - Subagents may fail if they need unapproved tools
 
 ### Recommended
@@ -123,6 +130,7 @@ claude -p "{prompt}" \
   --allowedTools "Task,Read,Edit,Write,Bash,Grep,Glob" \
   --output-format json
 ```
+
 - Subagents work for most coding tasks
 
 ### Full Access
@@ -132,6 +140,7 @@ claude -p "{prompt}" \
   --allowedTools "Task,Read,Edit,Write,Bash,Grep,Glob,WebFetch,WebSearch,NotebookEdit" \
   --output-format json
 ```
+
 - Subagents can do anything the main agent can
 
 ## Implementation Checklist

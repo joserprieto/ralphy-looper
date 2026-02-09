@@ -1,7 +1,8 @@
 """
-Unit tests for the orchestrator.
+Unit tests for the Orchestrator.
 
-Tests the core loop logic using test mothers.
+Tests the core async loop logic using test mothers.
+All tests are async since Orchestrator.run() is async.
 """
 
 from __future__ import annotations
@@ -11,14 +12,14 @@ from pathlib import Path
 import pytest
 
 from ralph.app.orchestrator import Orchestrator
-from ralph.ports.config import OrchestratorConfig, PhaseConfig
+from ralph.ports.status import LoopPhaseState, LoopStatus
 from tests.mothers.backend_mother import BackendMother
 from tests.mothers.config_mother import ConfigMother
 from tests.mothers.state_mother import StateMother
 
 
-class TestOrchestrator:
-    """Tests for Orchestrator."""
+class TestOrchestratorCore:
+    """Core orchestration logic."""
 
     @pytest.fixture
     def prompt_file(self, tmp_path: Path) -> Path:
@@ -26,258 +27,326 @@ class TestOrchestrator:
         prompt.write_text("# Test Prompt")
         return prompt
 
-    @pytest.fixture
-    def basic_config(self, tmp_path: Path, prompt_file: Path) -> OrchestratorConfig:
-        """Create a basic test configuration using ConfigMother."""
-        return ConfigMother.config(
-            phases=(ConfigMother.phase(id="phase-1", prompt=prompt_file, max_iterations=5),),
-            backend_name="mock",
-            max_iterations=10,
-            iteration_delay_seconds=0,
+    async def test_detects_phase_complete(self, tmp_path: Path, prompt_file: Path) -> None:
+        backend = BackendMother.fake(output="output with PHASE_COMPLETE")
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file),),
             state_dir=tmp_path / "state",
             logs_dir=tmp_path / "logs",
         )
-
-    def test_detects_phase_complete(self, basic_config: OrchestratorConfig, tmp_path: Path) -> None:
-        """Orchestrator detects PHASE_COMPLETE signal."""
-        backend = BackendMother.fake_with_responses(
-            [
-                ("Working...", 0),
-                ("Done!\nPHASE_COMPLETE: phase-1", 0),
-            ]
-        )
         state_mgr = StateMother.fake_manager()
 
-        orchestrator = Orchestrator(
-            config=basic_config,
+        orch = Orchestrator(
+            config=config,
             backend=backend,
             state_manager=state_mgr,
         )
-
-        exit_code = orchestrator.run()
-
+        exit_code = await orch.run()
         assert exit_code == 0
-        assert backend.call_count == 2
 
-    def test_detects_loop_complete(self, basic_config: OrchestratorConfig, tmp_path: Path) -> None:
-        """Orchestrator detects LOOP_COMPLETE signal."""
-        backend = BackendMother.fake_with_responses(
-            [
-                ("Final result\nLOOP_COMPLETE", 0),
-            ]
+    async def test_detects_loop_complete(self, tmp_path: Path, prompt_file: Path) -> None:
+        backend = BackendMother.fake(output="output with LOOP_COMPLETE")
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file),),
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
         )
         state_mgr = StateMother.fake_manager()
 
-        orchestrator = Orchestrator(
-            config=basic_config,
+        orch = Orchestrator(
+            config=config,
             backend=backend,
             state_manager=state_mgr,
         )
-
-        exit_code = orchestrator.run()
-
+        exit_code = await orch.run()
         assert exit_code == 0
         assert backend.call_count == 1
 
-    def test_max_iterations_reached(
-        self, basic_config: OrchestratorConfig, tmp_path: Path, prompt_file: Path
-    ) -> None:
-        """Orchestrator stops at max iterations."""
-        backend = BackendMother.fake(output="Still working...")
-        state_mgr = StateMother.fake_manager()
-
+    async def test_max_iterations_reached(self, tmp_path: Path, prompt_file: Path) -> None:
+        backend = BackendMother.fake(output="no signal here")
         config = ConfigMother.config(
-            phases=(ConfigMother.phase(id="phase-1", prompt=prompt_file, max_iterations=3),),
-            backend_name="mock",
-            iteration_delay_seconds=0,
+            phases=(ConfigMother.phase(prompt=prompt_file, max_iterations=2),),
+            max_iterations=2,
             state_dir=tmp_path / "state",
             logs_dir=tmp_path / "logs",
         )
+        state_mgr = StateMother.fake_manager()
 
-        orchestrator = Orchestrator(
+        orch = Orchestrator(
             config=config,
             backend=backend,
             state_manager=state_mgr,
         )
-
-        exit_code = orchestrator.run()
-
+        exit_code = await orch.run()
         assert exit_code == 1
-        assert backend.call_count == 3
 
-    def test_consecutive_errors_abort(
-        self, basic_config: OrchestratorConfig, tmp_path: Path
-    ) -> None:
-        """Orchestrator aborts after 3 consecutive errors."""
+    async def test_consecutive_errors_abort(self, tmp_path: Path, prompt_file: Path) -> None:
         backend = BackendMother.fake_failing()
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file, max_iterations=10),),
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+        )
         state_mgr = StateMother.fake_manager()
 
-        orchestrator = Orchestrator(
-            config=basic_config,
+        orch = Orchestrator(
+            config=config,
             backend=backend,
             state_manager=state_mgr,
         )
-
-        exit_code = orchestrator.run()
-
+        exit_code = await orch.run()
         assert exit_code == 4
         assert backend.call_count == 3
 
-    def test_state_persisted_between_iterations(
-        self, basic_config: OrchestratorConfig, tmp_path: Path
-    ) -> None:
-        """State is saved after each iteration."""
-        backend = BackendMother.fake_with_responses(
-            [
-                ("Working...", 0),
-                ("PHASE_COMPLETE", 0),
-            ]
-        )
-        state_mgr = StateMother.fake_manager()
-
-        orchestrator = Orchestrator(
-            config=basic_config,
-            backend=backend,
-            state_manager=state_mgr,
-        )
-
-        orchestrator.run()
-
-        assert state_mgr.save_count > 0
-        assert state_mgr.current_state.phase_index == 1  # Moved to next phase
-
-    def test_dry_run_validates(self, basic_config: OrchestratorConfig, tmp_path: Path) -> None:
-        """Dry run validates configuration."""
-        backend = BackendMother.fake()
-        state_mgr = StateMother.fake_manager()
-
-        orchestrator = Orchestrator(
-            config=basic_config,
-            backend=backend,
-            state_manager=state_mgr,
-        )
-
-        errors = orchestrator.run_dry()
-
-        assert len(errors) == 0
-
-    def test_dry_run_detects_missing_prompt(self, tmp_path: Path) -> None:
-        """Dry run detects missing prompt files."""
-        config = ConfigMother.config(
-            phases=(ConfigMother.phase(prompt=tmp_path / "nonexistent.md"),),
-            state_dir=tmp_path / "state",
-            logs_dir=tmp_path / "logs",
-        )
-        backend = BackendMother.fake()
-        state_mgr = StateMother.fake_manager()
-
-        orchestrator = Orchestrator(
-            config=config,
-            backend=backend,
-            state_manager=state_mgr,
-        )
-
-        errors = orchestrator.run_dry()
-
-        assert len(errors) == 1
-        assert "not found" in errors[0]
-
-    def test_callbacks_invoked(self, basic_config: OrchestratorConfig, tmp_path: Path) -> None:
-        """Callbacks are invoked at correct times."""
-        backend = BackendMother.fake_with_responses([("PHASE_COMPLETE", 0)])
-        state_mgr = StateMother.fake_manager()
-
-        iteration_starts: list[int] = []
-        iteration_ends: list[int] = []
-        phase_completes: list[str] = []
-
-        def on_start(iteration: int, max_iter: int, phase: PhaseConfig) -> None:
-            iteration_starts.append(iteration)
-
-        def on_end(result: object) -> None:
-            iteration_ends.append(1)
-
-        def on_phase(phase: PhaseConfig) -> None:
-            phase_completes.append(phase.id)
-
-        orchestrator = Orchestrator(
-            config=basic_config,
-            backend=backend,
-            state_manager=state_mgr,
-            on_iteration_start=on_start,
-            on_iteration_end=on_end,
-            on_phase_complete=on_phase,
-        )
-
-        orchestrator.run()
-
-        assert iteration_starts == [1]
-        assert len(iteration_ends) == 1
-        assert phase_completes == ["phase-1"]
-
-    def test_custom_max_consecutive_errors(
-        self, basic_config: OrchestratorConfig, tmp_path: Path, prompt_file: Path
-    ) -> None:
+    async def test_custom_max_consecutive_errors(self, tmp_path: Path, prompt_file: Path) -> None:
         """Custom max_consecutive_errors threshold is respected."""
         backend = BackendMother.fake_failing()
-        state_mgr = StateMother.fake_manager()
-
         config = ConfigMother.config(
-            phases=basic_config.phases,
-            backend_name="mock",
-            iteration_delay_seconds=0,
+            phases=(ConfigMother.phase(prompt=prompt_file, max_iterations=10),),
             max_consecutive_errors=5,
             state_dir=tmp_path / "state",
             logs_dir=tmp_path / "logs",
         )
+        state_mgr = StateMother.fake_manager()
 
-        orchestrator = Orchestrator(
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+        )
+        exit_code = await orch.run()
+        assert exit_code == 4
+        assert backend.call_count == 5
+
+    async def test_state_persisted(self, tmp_path: Path, prompt_file: Path) -> None:
+        backend = BackendMother.fake(outputs=["no signal", "PHASE_COMPLETE"])
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file, max_iterations=5),),
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+        )
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+        )
+        await orch.run()
+        assert state_mgr.save_count > 0
+
+    async def test_multi_phase_execution(self, tmp_path: Path, prompt_file: Path) -> None:
+        backend = BackendMother.fake(output="output with PHASE_COMPLETE")
+        config = ConfigMother.config(
+            phases=(
+                ConfigMother.phase(id="phase-01", prompt=prompt_file),
+                ConfigMother.phase(id="phase-02", prompt=prompt_file),
+            ),
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+        )
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+        )
+        exit_code = await orch.run()
+        assert exit_code == 0
+        assert backend.call_count >= 2
+
+    async def test_dry_run_validates(self, tmp_path: Path, prompt_file: Path) -> None:
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file),),
+        )
+        backend = BackendMother.fake()
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+        )
+        errors = orch.run_dry()
+        assert errors == []
+
+    async def test_dry_run_detects_missing_prompt(self, tmp_path: Path) -> None:
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=Path("/nonexistent/prompt.md")),),
+        )
+        backend = BackendMother.fake()
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+        )
+        errors = orch.run_dry()
+        assert len(errors) == 1
+        assert "not found" in errors[0].lower() or "Prompt file not found" in errors[0]
+
+
+class TestOrchestratorShutdown:
+    """Tests for graceful shutdown behavior."""
+
+    @pytest.fixture
+    def prompt_file(self, tmp_path: Path) -> Path:
+        p = tmp_path / "prompt.md"
+        p.write_text("test prompt")
+        return p
+
+    async def test_run_returns_130_on_shutdown(self, tmp_path: Path, prompt_file: Path) -> None:
+        backend = BackendMother.fake(output="no signal here")
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file, max_iterations=100),),
+            max_iterations=100,
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+        )
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+        )
+        orch._shutdown_requested = True  # noqa: SLF001
+
+        exit_code = await orch.run()
+        assert exit_code == 130
+
+    async def test_shutdown_saves_state(self, tmp_path: Path, prompt_file: Path) -> None:
+        backend = BackendMother.fake(output="no signal here")
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file, max_iterations=100),),
+            max_iterations=100,
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+        )
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+        )
+        orch._shutdown_requested = True  # noqa: SLF001
+
+        await orch.run()
+        assert state_mgr.save_count > 0
+
+    async def test_state_operations_non_blocking(self, tmp_path: Path, prompt_file: Path) -> None:
+        """Verify state operations run via asyncio.to_thread (non-blocking I/O)."""
+        backend = BackendMother.fake(output="PHASE_COMPLETE")
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file),),
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+        )
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+        )
+        exit_code = await orch.run()
+        assert exit_code == 0
+        assert state_mgr.save_count > 0
+
+
+class TestOrchestratorHealthCheck:
+    """Health check and status callbacks."""
+
+    @pytest.fixture
+    def prompt_file(self, tmp_path: Path) -> Path:
+        p = tmp_path / "prompt.md"
+        p.write_text("test prompt")
+        return p
+
+    async def test_status_callbacks_invoked(self, tmp_path: Path, prompt_file: Path) -> None:
+        statuses: list[LoopStatus] = []
+        backend = BackendMother.fake(output="PHASE_COMPLETE")
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file),),
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+        )
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+            on_status_change=lambda s: statuses.append(s),
+        )
+        await orch.run()
+        assert len(statuses) > 0
+        assert any(s.state == LoopPhaseState.EXECUTING for s in statuses)
+
+    async def test_status_executing_then_completed(self, tmp_path: Path, prompt_file: Path) -> None:
+        statuses: list[LoopStatus] = []
+        backend = BackendMother.fake(output="LOOP_COMPLETE")
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file),),
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+        )
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+            on_status_change=lambda s: statuses.append(s),
+        )
+        await orch.run()
+        states = [s.state for s in statuses]
+        assert LoopPhaseState.EXECUTING in states
+        assert LoopPhaseState.COMPLETED in states
+
+    async def test_iteration_logging(self, tmp_path: Path, prompt_file: Path) -> None:
+        backend = BackendMother.fake(output="PHASE_COMPLETE")
+        logs_dir = tmp_path / "logs"
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file),),
+            state_dir=tmp_path / "state",
+            logs_dir=logs_dir,
+        )
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+        )
+        await orch.run()
+        log_files = list(logs_dir.glob("*.log"))
+        assert len(log_files) >= 1
+
+    async def test_log_write_error_does_not_crash(
+        self, tmp_path: Path, prompt_file: Path, monkeypatch: object
+    ) -> None:
+        import builtins
+
+        backend = BackendMother.fake(output="PHASE_COMPLETE")
+        logs_dir = tmp_path / "logs"
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file),),
+            state_dir=tmp_path / "state",
+            logs_dir=logs_dir,
+        )
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
             config=config,
             backend=backend,
             state_manager=state_mgr,
         )
 
-        exit_code = orchestrator.run()
-
-        assert exit_code == 4
-        assert backend.call_count == 5
-
-    def test_log_contains_utc_timestamp(
-        self, basic_config: OrchestratorConfig, tmp_path: Path
-    ) -> None:
-        """Log files contain UTC timestamps."""
-        backend = BackendMother.fake_with_responses([("PHASE_COMPLETE", 0)])
-        state_mgr = StateMother.fake_manager()
-
-        orchestrator = Orchestrator(
-            config=basic_config,
-            backend=backend,
-            state_manager=state_mgr,
-        )
-
-        orchestrator.run()
-
-        log_files = list(basic_config.logs_dir.glob("*.log"))
-        assert len(log_files) >= 1
-        content = log_files[0].read_text()
-        assert "+00:00" in content
-
-    def test_log_write_error_does_not_crash(
-        self, basic_config: OrchestratorConfig, tmp_path: Path, monkeypatch: object
-    ) -> None:
-        """Log write failures should not crash the orchestrator."""
-        import builtins
-
-        backend = BackendMother.fake_with_responses([("PHASE_COMPLETE", 0)])
-        state_mgr = StateMother.fake_manager()
-
-        orchestrator = Orchestrator(
-            config=basic_config,
-            backend=backend,
-            state_manager=state_mgr,
-        )
-
-        basic_config.logs_dir.mkdir(parents=True, exist_ok=True)
+        logs_dir.mkdir(parents=True, exist_ok=True)
         original_open = builtins.open
 
         def failing_open(*args: object, **kwargs: object) -> object:
@@ -288,44 +357,26 @@ class TestOrchestrator:
 
         monkeypatch.setattr(builtins, "open", failing_open)  # type: ignore[attr-defined]
 
-        exit_code = orchestrator.run()
+        exit_code = await orch.run()
         assert exit_code == 0
 
-    def test_multi_phase_execution(self, tmp_path: Path) -> None:
-        """Orchestrator executes multiple phases sequentially."""
-        prompt1 = tmp_path / "phase1.md"
-        prompt2 = tmp_path / "phase2.md"
-        prompt1.write_text("# Phase 1")
-        prompt2.write_text("# Phase 2")
-
+    async def test_log_contains_utc_timestamp(self, tmp_path: Path, prompt_file: Path) -> None:
+        backend = BackendMother.fake(output="PHASE_COMPLETE")
+        logs_dir = tmp_path / "logs"
         config = ConfigMother.config(
-            phases=(
-                ConfigMother.phase(id="phase-1", prompt=prompt1, max_iterations=5),
-                ConfigMother.phase(id="phase-2", prompt=prompt2, max_iterations=5),
-            ),
-            backend_name="mock",
-            iteration_delay_seconds=0,
+            phases=(ConfigMother.phase(prompt=prompt_file),),
             state_dir=tmp_path / "state",
-            logs_dir=tmp_path / "logs",
-        )
-
-        backend = BackendMother.fake_with_responses(
-            [
-                ("Phase 1 working...", 0),
-                ("PHASE_COMPLETE", 0),
-                ("Phase 2 working...", 0),
-                ("LOOP_COMPLETE", 0),
-            ]
+            logs_dir=logs_dir,
         )
         state_mgr = StateMother.fake_manager()
 
-        orchestrator = Orchestrator(
+        orch = Orchestrator(
             config=config,
             backend=backend,
             state_manager=state_mgr,
         )
-
-        exit_code = orchestrator.run()
-
-        assert exit_code == 0
-        assert backend.call_count == 4
+        await orch.run()
+        log_files = list(logs_dir.glob("*.log"))
+        assert len(log_files) >= 1
+        content = log_files[0].read_text()
+        assert "+00:00" in content

@@ -90,7 +90,9 @@ phases:
         assert config.backend_command == "gemini-cli"
         assert config.backend_flags == ("--auto", "--quiet")
         assert config.backend_prompt_mode == "stdin"
-        assert config.state_dir == Path("my_state")
+        assert config.state_dir == tmp_path / "my_state"
+        assert config.logs_dir == tmp_path / "my_logs"
+        assert config.output_dir == tmp_path / "my_output"
         assert config.phases[0].max_iterations == 10
 
     def test_file_not_found(self, tmp_path: Path) -> None:
@@ -224,8 +226,8 @@ phases:
         assert config.completion_signal == "LOOP_COMPLETE"
         assert config.phase_completion_signal == "PHASE_COMPLETE"
         assert config.backend_timeout_seconds == 600
-        assert config.state_dir == Path("state")
-        assert config.logs_dir == Path("logs")
+        assert config.state_dir == tmp_path / "state"
+        assert config.logs_dir == tmp_path / "logs"
 
     def test_config_loads_max_consecutive_errors_from_yaml(self, tmp_path: Path) -> None:
         """YAML orchestrator.max_consecutive_errors flows to OrchestratorConfig."""

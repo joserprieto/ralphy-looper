@@ -9,6 +9,7 @@ This module provides the CLI interface using Typer. It:
 
 from __future__ import annotations
 
+import asyncio
 import shutil
 import sys
 from pathlib import Path
@@ -19,9 +20,10 @@ from rich.console import Console
 from ralph import __version__
 from ralph.adapters.backends import get_backend
 from ralph.adapters.config import YamlConfigLoader
-from ralph.app.orchestrator import IterationResult, Orchestrator
+from ralph.app.orchestrator import Orchestrator
 from ralph.app.state import FileStateManager
-from ralph.ports.config import ConfigError, OrchestratorConfig, PhaseConfig
+from ralph.ports.config import ConfigError, OrchestratorConfig
+from ralph.ports.status import LoopPhaseState, LoopStatus
 
 app = typer.Typer(
     name="ralph",
@@ -40,26 +42,6 @@ def print_banner(message: str) -> None:
     console.print(f"[bold cyan]{line}[/]\n")
 
 
-def on_iteration_start(iteration: int, max_iter: int, phase: PhaseConfig) -> None:
-    """Callback for iteration start."""
-    console.print(f"\n[bold yellow]>>> Iteration {iteration}/{max_iter}[/]")
-
-
-def on_iteration_end(result: IterationResult) -> None:
-    """Callback for iteration end."""
-    if result.log_path:
-        console.print(f"[dim]Log: {result.log_path.name}[/]")
-    console.print(f"[dim]Duration: {result.duration:.1f}s | Exit: {result.exit_code}[/]")
-
-    if result.signals:
-        console.print(f"[green]Signals: {', '.join(result.signals)}[/]")
-
-
-def on_phase_complete(phase: PhaseConfig) -> None:
-    """Callback for phase completion."""
-    console.print(f"\n[bold green]Phase '{phase.id}' complete[/]")
-
-
 @app.command()
 def run(
     config: Path = typer.Argument(
@@ -72,12 +54,6 @@ def run(
         "--dry-run",
         "-n",
         help="Validate config and pre-flight checks without running",
-    ),
-    async_mode: bool = typer.Option(
-        False,
-        "--async-mode",
-        "-a",
-        help="Use async orchestrator with health checks and status callbacks",
     ),
 ) -> None:
     """
@@ -107,7 +83,7 @@ def run(
         console.print("[bold green]All pre-flight checks passed[/]")
         raise typer.Exit(0)
 
-    exit_code = _run_async(orchestrator_config) if async_mode else _run_sync(orchestrator_config)
+    exit_code = _run_orchestrator(orchestrator_config)
 
     # Report result
     if exit_code == 0:
@@ -128,6 +104,83 @@ def run(
 def version() -> None:
     """Show version information."""
     console.print(f"ralph {__version__}")
+
+
+@app.command()
+def status(
+    config: Path = typer.Argument(
+        Path("ralph.yaml"),
+        help="Configuration file path",
+        exists=False,
+    ),
+) -> None:
+    """Display current orchestration state."""
+    loader = YamlConfigLoader()
+    try:
+        orchestrator_config = loader.load(config)
+    except ConfigError as e:
+        console.print(f"[bold red]Configuration error:[/] {e}")
+        raise typer.Exit(2) from None
+
+    state_manager = FileStateManager(orchestrator_config.state_dir)
+    state = state_manager.load()
+
+    # Check if state file exists
+    state_file = orchestrator_config.state_dir / "state.json"
+    if not state_file.exists():
+        console.print("[yellow]No state found[/] — orchestrator has not been run yet.")
+        raise typer.Exit(0)
+
+    # Determine current phase
+    if state.phase_index < len(orchestrator_config.phases):
+        phase = orchestrator_config.phases[state.phase_index]
+        phase_display = f"{phase.name or phase.id} (index {state.phase_index})"
+    else:
+        phase_display = f"All phases completed (index {state.phase_index})"
+
+    console.print("[bold]Ralph Orchestrator Status[/]")
+    console.print(f"  Phase:              {phase_display}")
+    console.print(f"  Iteration:          {state.iteration}")
+    console.print(f"  Consecutive errors: {state.consecutive_errors}")
+    console.print(f"  State file:         {state_file}")
+
+
+@app.command()
+def reset(
+    config: Path = typer.Argument(
+        Path("ralph.yaml"),
+        help="Configuration file path",
+        exists=False,
+    ),
+    force: bool = typer.Option(
+        False,
+        "--force",
+        "-f",
+        help="Skip confirmation prompt",
+    ),
+) -> None:
+    """Reset state to start fresh."""
+    loader = YamlConfigLoader()
+    try:
+        orchestrator_config = loader.load(config)
+    except ConfigError as e:
+        console.print(f"[bold red]Configuration error:[/] {e}")
+        raise typer.Exit(2) from None
+
+    state_file = orchestrator_config.state_dir / "state.json"
+    if not state_file.exists():
+        console.print("[yellow]No state to reset[/] — state file does not exist.")
+        raise typer.Exit(0)
+
+    if not force:
+        confirm = typer.confirm("Are you sure you want to reset the orchestrator state?")
+        if not confirm:
+            console.print("[dim]Cancelled[/]")
+            raise typer.Exit(0)
+
+    state_manager = FileStateManager(orchestrator_config.state_dir)
+    state_manager.reset()
+    console.print("[bold green]State reset successfully[/]")
 
 
 @app.command()
@@ -206,9 +259,12 @@ orchestrator:
   max_iterations: 30
   completion_signal: "LOOP_COMPLETE"
   phase_completion_signal: "PHASE_COMPLETE"
-  # max_consecutive_errors: 3      # Abort after N consecutive backend failures
-  # health_check_interval_seconds: 30  # Async mode: health check frequency
-  # health_timeout_multiplier: 2.0     # Async mode: unhealthy if no heartbeat for timeout * multiplier
+  # max_consecutive_errors: 3          # Abort after N consecutive backend failures
+  # health_check_interval_seconds: 30  # Health check frequency
+  # health_timeout_multiplier: 2.0     # Unhealthy if no heartbeat for timeout * multiplier
+  # max_log_files: 100                 # Max log files to keep (0 = unlimited)
+  # retry_base_delay_seconds: 1.0     # Base delay for exponential backoff on error
+  # retry_max_delay_seconds: 60.0     # Maximum retry delay
 
 # Available backends: claude, gemini, codex
 backend:
@@ -263,43 +319,9 @@ PHASE_COMPLETE: phase-01
 """
 
 
-def _run_sync(config: OrchestratorConfig) -> int:
-    """Run orchestrator in sync mode (default)."""
+def _run_orchestrator(config: OrchestratorConfig) -> int:
+    """Run the orchestrator."""
     backend = get_backend(
-        config.backend_name,
-        command=config.backend_command,
-        flags=config.backend_flags,
-        prompt_mode=config.backend_prompt_mode,
-    )
-    state_manager = FileStateManager(config.state_dir)
-
-    orchestrator = Orchestrator(
-        config=config,
-        backend=backend,
-        state_manager=state_manager,
-        on_iteration_start=on_iteration_start,
-        on_iteration_end=on_iteration_end,
-        on_phase_complete=on_phase_complete,
-    )
-
-    phase = config.phases[0]
-    print_banner(f"Ralph Loop - {phase.name or phase.id}")
-    console.print(f"[dim]Backend: {backend.name}[/]")
-    console.print(f"[dim]Prompt: {phase.prompt}[/]")
-    console.print(f"[dim]Max iterations: {phase.max_iterations or config.max_iterations}[/]")
-
-    return orchestrator.run()
-
-
-def _run_async(config: OrchestratorConfig) -> int:
-    """Run orchestrator in async mode with health checks."""
-    import asyncio
-
-    from ralph.adapters.backends import get_async_backend
-    from ralph.app.async_orchestrator import AsyncOrchestrator
-    from ralph.ports.status import LoopPhaseState, LoopStatus
-
-    backend = get_async_backend(
         config.backend_name,
         command=config.backend_command,
         flags=config.backend_flags,
@@ -317,16 +339,19 @@ def _run_async(config: OrchestratorConfig) -> int:
         elif status.state == LoopPhaseState.ERROR:
             console.print(f"[bold red]Error: {status.output_preview}[/]")
 
-    orchestrator = AsyncOrchestrator(
+    orchestrator = Orchestrator(
         config=config,
         backend=backend,
         state_manager=state_manager,
         on_status_change=on_status,
     )
 
-    phase = config.phases[0]
-    print_banner(f"Ralph Loop (async) - {phase.name or phase.id}")
-    console.print(f"[dim]Backend: {backend.name} (async)[/]")
+    # Show current phase (read state to show correct phase when resuming)
+    state = state_manager.load()
+    current_phase_idx = min(state.phase_index, len(config.phases) - 1)
+    phase = config.phases[current_phase_idx]
+    print_banner(f"Ralph Loop - {phase.name or phase.id}")
+    console.print(f"[dim]Backend: {backend.name}[/]")
     console.print(f"[dim]Prompt: {phase.prompt}[/]")
     console.print(f"[dim]Max iterations: {phase.max_iterations or config.max_iterations}[/]")
 

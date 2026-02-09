@@ -24,10 +24,10 @@ TOKEN=$(security find-generic-password -s "Claude Code-credentials" -w | jq -r '
 
 ## Required Headers
 
-| Header | Value |
-|--------|-------|
-| `Authorization` | `Bearer {accessToken}` |
-| `anthropic-beta` | `oauth-2025-04-20` |
+| Header           | Value                  |
+|------------------|------------------------|
+| `Authorization`  | `Bearer {accessToken}` |
+| `anthropic-beta` | `oauth-2025-04-20`     |
 
 The `anthropic-beta` header is **required** - requests without it will fail.
 
@@ -35,38 +35,38 @@ The `anthropic-beta` header is **required** - requests without it will fail.
 
 ```json
 {
-  "five_hour": {
-    "utilization": 4.0,
-    "resets_at": "2026-01-29T00:59:59.944893+00:00"
-  },
-  "seven_day": {
-    "utilization": 81.0,
-    "resets_at": "2026-01-29T22:59:59.944924+00:00"
-  },
-  "seven_day_sonnet": {
-    "utilization": 2.0,
-    "resets_at": "2026-01-31T22:59:59.944937+00:00"
-  },
-  "seven_day_opus": null,
-  "extra_usage": {
-    "is_enabled": false,
-    "monthly_limit": null,
-    "used_credits": null,
-    "utilization": null
-  }
+    "five_hour": {
+        "utilization": 4.0,
+        "resets_at": "2026-01-29T00:59:59.944893+00:00"
+    },
+    "seven_day": {
+        "utilization": 81.0,
+        "resets_at": "2026-01-29T22:59:59.944924+00:00"
+    },
+    "seven_day_sonnet": {
+        "utilization": 2.0,
+        "resets_at": "2026-01-31T22:59:59.944937+00:00"
+    },
+    "seven_day_opus": null,
+    "extra_usage": {
+        "is_enabled": false,
+        "monthly_limit": null,
+        "used_credits": null,
+        "utilization": null
+    }
 }
 ```
 
 ### Fields
 
-| Field | Description |
-|-------|-------------|
-| `five_hour.utilization` | Session usage percentage (resets every 5 hours) |
-| `seven_day.utilization` | Weekly usage percentage (all models combined) |
-| `seven_day_sonnet.utilization` | Weekly Sonnet-specific usage percentage |
-| `seven_day_opus` | Weekly Opus-specific usage (null if not applicable) |
-| `extra_usage` | Additional usage for Max subscribers |
-| `resets_at` | ISO 8601 timestamp for quota reset |
+| Field                          | Description                                         |
+|--------------------------------|-----------------------------------------------------|
+| `five_hour.utilization`        | Session usage percentage (resets every 5 hours)     |
+| `seven_day.utilization`        | Weekly usage percentage (all models combined)       |
+| `seven_day_sonnet.utilization` | Weekly Sonnet-specific usage percentage             |
+| `seven_day_opus`               | Weekly Opus-specific usage (null if not applicable) |
+| `extra_usage`                  | Additional usage for Max subscribers                |
+| `resets_at`                    | ISO 8601 timestamp for quota reset                  |
 
 ## Example Script
 
@@ -104,6 +104,7 @@ import json
 import requests
 from datetime import datetime, timezone
 
+
 def get_claude_token() -> str | None:
     """Retrieve Claude OAuth token from macOS Keychain."""
     try:
@@ -117,6 +118,7 @@ def get_claude_token() -> str | None:
         return creds.get("claudeAiOauth", {}).get("accessToken")
     except (subprocess.CalledProcessError, json.JSONDecodeError):
         return None
+
 
 def get_usage() -> dict | None:
     """Query Claude usage API."""
@@ -135,6 +137,7 @@ def get_usage() -> dict | None:
     if response.status_code == 200:
         return response.json()
     return None
+
 
 def check_usage_before_run(block_count: int, threshold: float = 80.0) -> bool:
     """
@@ -177,5 +180,7 @@ Continue? [y/N]
 
 ## References
 
-- [How to Show Claude Code Usage Limits in Your Statusline](https://codelynx.dev/posts/claude-code-usage-limits-statusline) - Original discovery
-- [Claude Code Statusline Usage Tracker](https://github.com/hamed-elfayome/Claude-Code-Statusline-Usage-Tracker-MacOS) - macOS implementation
+- [How to Show Claude Code Usage Limits in Your Statusline](https://codelynx.dev/posts/claude-code-usage-limits-statusline) -
+  Original discovery
+- [Claude Code Statusline Usage Tracker](https://github.com/hamed-elfayome/Claude-Code-Statusline-Usage-Tracker-MacOS) -
+  macOS implementation

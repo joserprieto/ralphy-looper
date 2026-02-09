@@ -1,8 +1,4 @@
-"""
-Gemini backend - Implementation for Gemini CLI.
-
-Implements BackendPort for the Gemini AI coding assistant.
-"""
+"""Gemini backend — Implementation for Gemini CLI."""
 
 from __future__ import annotations
 

@@ -1,6 +1,7 @@
 # Semantic Versioning Strategy
 
-This project follows [Semantic Versioning 2.0.0](https://semver.org/) (SemVer). The version number communicates the nature of changes to consumers of the ralph-orchestrator API and CLI.
+This project follows [Semantic Versioning 2.0.0](https://semver.org/) (SemVer). The version number communicates the
+nature of changes to consumers of the ralph-orchestrator API and CLI.
 
 ## Version Format
 
@@ -10,11 +11,11 @@ MAJOR.MINOR.PATCH[-PRERELEASE][+BUILD]
 
 ### SemVer Rules
 
-| Component | When to Increment | Example |
-|-----------|-------------------|---------|
-| **MAJOR** | Incompatible API or CLI changes | `1.0.0` -> `2.0.0` |
+| Component | When to Increment                       | Example            |
+|-----------|-----------------------------------------|--------------------|
+| **MAJOR** | Incompatible API or CLI changes         | `1.0.0` -> `2.0.0` |
 | **MINOR** | New functionality, backwards-compatible | `1.0.0` -> `1.1.0` |
-| **PATCH** | Backwards-compatible bug fixes | `1.0.0` -> `1.0.1` |
+| **PATCH** | Backwards-compatible bug fixes          | `1.0.0` -> `1.0.1` |
 
 When incrementing:
 
@@ -36,13 +37,14 @@ This file contains only the version string with no prefix, no quotes, and a trai
 
 When the version changes, the following files must be updated in sync:
 
-| File | Field | Example |
-|------|-------|---------|
-| `.semver` | Entire file content | `0.4.0` |
-| `pyproject.toml` | `tool.poetry.version` | `version = "0.4.0"` |
-| `ralph/__init__.py` | `__version__` | `__version__ = "0.4.0"` |
+| File                | Field                 | Example                 |
+|---------------------|-----------------------|-------------------------|
+| `.semver`           | Entire file content   | `0.4.0`                 |
+| `pyproject.toml`    | `tool.poetry.version` | `version = "0.4.0"`     |
+| `ralph/__init__.py` | `__version__`         | `__version__ = "0.4.0"` |
 
-The `commit-and-tag-version` tool updates all three files automatically during a release. If bumping manually, ensure all three files are updated together.
+The `commit-and-tag-version` tool updates all three files automatically during a release. If bumping manually, ensure
+all three files are updated together.
 
 ### Makefile VERSION
 
@@ -56,7 +58,8 @@ VERSION := 0.4.0
 
 The project is currently at version **0.x**, which has special meaning under SemVer:
 
-> Major version zero (0.y.z) is for initial development. Anything MAY change at any time. The public API SHOULD NOT be considered stable.
+> Major version zero (0.y.z) is for initial development. Anything MAY change at any time. The public API SHOULD NOT be
+> considered stable.
 
 This means:
 
@@ -108,17 +111,18 @@ make release/minor
 
 The version bump type is determined by commit messages since the last tag:
 
-| Commit Type | Contains `BREAKING CHANGE`? | Version Bump |
-|-------------|----------------------------|--------------|
-| `feat` | No | MINOR |
-| `feat` | Yes | MAJOR (or MINOR at 0.x) |
-| `fix` | No | PATCH |
-| `fix` | Yes | MAJOR (or MINOR at 0.x) |
-| `perf` | No | PATCH |
-| `docs`, `style`, `refactor`, `test`, `build`, `ci`, `chore` | No | No bump (unless forced) |
-| Any | Yes | MAJOR (or MINOR at 0.x) |
+| Commit Type                                                 | Contains `BREAKING CHANGE`? | Version Bump            |
+|-------------------------------------------------------------|-----------------------------|-------------------------|
+| `feat`                                                      | No                          | MINOR                   |
+| `feat`                                                      | Yes                         | MAJOR (or MINOR at 0.x) |
+| `fix`                                                       | No                          | PATCH                   |
+| `fix`                                                       | Yes                         | MAJOR (or MINOR at 0.x) |
+| `perf`                                                      | No                          | PATCH                   |
+| `docs`, `style`, `refactor`, `test`, `build`, `ci`, `chore` | No                          | No bump (unless forced) |
+| Any                                                         | Yes                         | MAJOR (or MINOR at 0.x) |
 
-The highest applicable bump wins. If there is at least one `feat`, the bump is MINOR even if there are also `fix` commits.
+The highest applicable bump wins. If there is at least one `feat`, the bump is MINOR even if there are also `fix`
+commits.
 
 ## Version in Code
 

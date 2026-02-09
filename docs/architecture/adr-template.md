@@ -6,7 +6,8 @@
 
 ## Context
 
-Describe the forces at play, including technological, political, social, and project-specific concerns. This section should be value-neutral -- it simply describes facts and the problem space.
+Describe the forces at play, including technological, political, social, and project-specific concerns. This section
+should be value-neutral -- it simply describes facts and the problem space.
 
 ## Decision
 
@@ -14,11 +15,11 @@ State the architectural decision that was made. Use active voice: "We will ..." 
 
 ## Alternatives Considered
 
-| Alternative | Pros | Cons | Verdict |
-|---|---|---|---|
-| **Option A (chosen)** | List of advantages | List of disadvantages | **Selected** |
-| Option B | List of advantages | List of disadvantages | Rejected: reason |
-| Option C | List of advantages | List of disadvantages | Rejected: reason |
+| Alternative           | Pros               | Cons                  | Verdict          |
+|-----------------------|--------------------|-----------------------|------------------|
+| **Option A (chosen)** | List of advantages | List of disadvantages | **Selected**     |
+| Option B              | List of advantages | List of disadvantages | Rejected: reason |
+| Option C              | List of advantages | List of disadvantages | Rejected: reason |
 
 ## Consequences
 

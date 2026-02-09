@@ -1,8 +1,4 @@
-"""
-Codex backend - Implementation for OpenAI Codex CLI.
-
-Implements BackendPort for the OpenAI Codex coding assistant.
-"""
+"""Codex backend — Implementation for OpenAI Codex CLI."""
 
 from __future__ import annotations
 

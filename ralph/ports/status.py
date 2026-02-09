@@ -1,7 +1,7 @@
 """
 Status port — Types for health and loop status reporting.
 
-Used by AsyncOrchestrator to communicate loop state
+Used by Orchestrator to communicate loop state
 to external observers (CLI, dashboard, callbacks).
 """
 
@@ -44,3 +44,5 @@ class LoopStatus:
     output_preview: str = ""
     elapsed_seconds: float = 0.0
     consecutive_errors: int = 0
+    error_kind: str | None = None
+    """Semantic error classification (from ErrorKind enum value)."""

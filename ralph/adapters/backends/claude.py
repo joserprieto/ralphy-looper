@@ -1,8 +1,4 @@
-"""
-Claude backend - Implementation for Claude CLI.
-
-Implements BackendPort for the Claude AI coding assistant.
-"""
+"""Claude backend — Implementation for Claude CLI."""
 
 from __future__ import annotations
 

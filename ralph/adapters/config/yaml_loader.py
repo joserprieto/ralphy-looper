@@ -26,6 +26,9 @@ DEFAULT_ORCHESTRATOR = {
     "max_consecutive_errors": 3,
     "health_check_interval_seconds": 30,
     "health_timeout_multiplier": 2.0,
+    "max_log_files": 100,
+    "retry_base_delay_seconds": 1.0,
+    "retry_max_delay_seconds": 60.0,
 }
 
 DEFAULT_BACKEND = {
@@ -105,9 +108,12 @@ class YamlConfigLoader:
             max_consecutive_errors=orch["max_consecutive_errors"],
             health_check_interval_seconds=orch["health_check_interval_seconds"],
             health_timeout_multiplier=orch["health_timeout_multiplier"],
-            state_dir=Path(paths["state_dir"]),
-            logs_dir=Path(paths["logs_dir"]),
-            output_dir=Path(paths["output_dir"]),
+            max_log_files=orch["max_log_files"],
+            retry_base_delay_seconds=orch["retry_base_delay_seconds"],
+            retry_max_delay_seconds=orch["retry_max_delay_seconds"],
+            state_dir=self._resolve_path(paths["state_dir"], base_path),
+            logs_dir=self._resolve_path(paths["logs_dir"], base_path),
+            output_dir=self._resolve_path(paths["output_dir"], base_path),
         )
 
     def _translate_phase(self, raw_phase: dict[str, Any], base_path: Path) -> PhaseConfig:
@@ -124,6 +130,12 @@ class YamlConfigLoader:
             name=raw_phase.get("name"),
             max_iterations=raw_phase.get("max_iterations"),
         )
+
+    @staticmethod
+    def _resolve_path(path_str: str, base_path: Path) -> Path:
+        """Resolve a path relative to base_path, or return as-is if absolute."""
+        p = Path(path_str)
+        return p if p.is_absolute() else base_path / p
 
     def _validate(self, raw: dict[str, Any]) -> list[str]:
         """

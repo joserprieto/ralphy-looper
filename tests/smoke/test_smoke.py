@@ -22,17 +22,12 @@ class TestImports:
         assert isinstance(__version__, str)
         assert len(__version__.split(".")) == 3
 
-    def test_sync_orchestrator_importable(self) -> None:
+    def test_orchestrator_importable(self) -> None:
         from ralph.app.orchestrator import Orchestrator
 
         assert Orchestrator is not None
 
-    def test_async_orchestrator_importable(self) -> None:
-        from ralph.app.async_orchestrator import AsyncOrchestrator
-
-        assert AsyncOrchestrator is not None
-
-    def test_all_sync_backends_importable(self) -> None:
+    def test_all_backends_importable(self) -> None:
         from ralph.adapters.backends.claude import ClaudeBackend
         from ralph.adapters.backends.codex import CodexBackend
         from ralph.adapters.backends.gemini import GeminiBackend
@@ -40,15 +35,6 @@ class TestImports:
         assert ClaudeBackend is not None
         assert GeminiBackend is not None
         assert CodexBackend is not None
-
-    def test_all_async_backends_importable(self) -> None:
-        from ralph.adapters.backends.async_claude import AsyncClaudeBackend
-        from ralph.adapters.backends.async_codex import AsyncCodexBackend
-        from ralph.adapters.backends.async_gemini import AsyncGeminiBackend
-
-        assert AsyncClaudeBackend is not None
-        assert AsyncGeminiBackend is not None
-        assert AsyncCodexBackend is not None
 
     def test_status_types_importable(self) -> None:
         from ralph.ports.status import HealthStatus, LoopStatus
@@ -58,7 +44,6 @@ class TestImports:
 
     def test_all_ports_exportable(self) -> None:
         from ralph.ports import (
-            AsyncBackendPort,
             BackendPort,
             ConfigPort,
             HealthStatus,
@@ -72,7 +57,6 @@ class TestImports:
 
         assert all(
             [
-                AsyncBackendPort,
                 BackendPort,
                 ConfigPort,
                 HealthStatus,

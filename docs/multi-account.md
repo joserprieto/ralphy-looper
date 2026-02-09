@@ -28,10 +28,10 @@ Claude Code supports multiple accounts on the same machine using separate config
 
 ## Keychain Naming Pattern
 
-| Directory | Keychain Service Name |
-|-----------|----------------------|
-| `~/.claude/` (default) | `Claude Code-credentials` |
-| Custom directory | `Claude Code-credentials-{sha256(path)[:8]}` |
+| Directory              | Keychain Service Name                        |
+|------------------------|----------------------------------------------|
+| `~/.claude/` (default) | `Claude Code-credentials`                    |
+| Custom directory       | `Claude Code-credentials-{sha256(path)[:8]}` |
 
 ### Hash Calculation
 

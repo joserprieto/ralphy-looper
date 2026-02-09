@@ -8,9 +8,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ralph.adapters.backends.async_claude import AsyncClaudeBackend
-from ralph.adapters.backends.async_codex import AsyncCodexBackend
-from ralph.adapters.backends.async_gemini import AsyncGeminiBackend
 from ralph.adapters.backends.claude import ClaudeBackend
 from ralph.adapters.backends.codex import CodexBackend
 from ralph.adapters.backends.gemini import GeminiBackend
@@ -18,8 +15,8 @@ from ralph.adapters.config.yaml_loader import YamlConfigLoader
 from ralph.app.state import FileStateManager
 
 
-class TestSyncBackendContracts:
-    """Verify sync backends satisfy BackendPort protocol."""
+class TestBackendContracts:
+    """Verify backends satisfy BackendPort protocol."""
 
     def _verify_backend_protocol(self, backend: object) -> None:
         """Check that backend has name, build_command, execute."""
@@ -29,43 +26,17 @@ class TestSyncBackendContracts:
         assert callable(backend.build_command)  # type: ignore[union-attr]
         assert hasattr(backend, "execute")
         assert callable(backend.execute)  # type: ignore[union-attr]
-        # Verify build_command signature works
         cmd = backend.build_command(Path("/tmp/test.md"))  # type: ignore[union-attr]
         assert isinstance(cmd, list)
 
-    def test_claude_satisfies_sync_protocol(self) -> None:
+    def test_claude_satisfies_protocol(self) -> None:
         self._verify_backend_protocol(ClaudeBackend())
 
-    def test_gemini_satisfies_sync_protocol(self) -> None:
+    def test_gemini_satisfies_protocol(self) -> None:
         self._verify_backend_protocol(GeminiBackend())
 
-    def test_codex_satisfies_sync_protocol(self) -> None:
+    def test_codex_satisfies_protocol(self) -> None:
         self._verify_backend_protocol(CodexBackend())
-
-
-class TestAsyncBackendContracts:
-    """Verify async backends satisfy AsyncBackendPort protocol."""
-
-    def _verify_async_backend_protocol(self, backend: object) -> None:
-        """Check that backend has name, build_command, async execute."""
-        assert hasattr(backend, "name")
-        assert isinstance(backend.name, str)  # type: ignore[union-attr]
-        assert hasattr(backend, "build_command")
-        assert callable(backend.build_command)  # type: ignore[union-attr]
-        assert hasattr(backend, "execute")
-        assert callable(backend.execute)  # type: ignore[union-attr]
-        # Verify build_command works
-        cmd = backend.build_command(Path("/tmp/test.md"))  # type: ignore[union-attr]
-        assert isinstance(cmd, list)
-
-    def test_async_claude_satisfies_async_protocol(self) -> None:
-        self._verify_async_backend_protocol(AsyncClaudeBackend())
-
-    def test_async_gemini_satisfies_async_protocol(self) -> None:
-        self._verify_async_backend_protocol(AsyncGeminiBackend())
-
-    def test_async_codex_satisfies_async_protocol(self) -> None:
-        self._verify_async_backend_protocol(AsyncCodexBackend())
 
 
 class TestInfrastructureContracts:

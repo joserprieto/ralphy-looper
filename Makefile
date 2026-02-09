@@ -181,11 +181,11 @@ test/integration: check/venv ## Run integration tests only
 	@$(POETRY) run pytest tests/integration/ -v
 	$(call print_success,Integration tests passed)
 
-.PHONY: test/async
-test/async: check/venv ## Run async tests only
-	$(call print_header,Running Async Tests)
-	@$(POETRY) run pytest tests/unit/test_async_*.py tests/integration/test_async_*.py -v
-	$(call print_success,Async tests passed)
+.PHONY: test/e2e
+test/e2e: check/venv ## Run E2E tests
+	$(call print_header,Running E2E Tests)
+	@$(POETRY) run pytest tests/e2e/ -v --tb=short
+	$(call print_success,E2E tests passed)
 
 .PHONY: test/contract
 test/contract: check/venv ## Run contract tests

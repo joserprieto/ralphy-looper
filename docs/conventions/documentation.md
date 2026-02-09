@@ -32,8 +32,8 @@ Prerequisites:
 
 - Python 3.11+
 - Poetry installed
-  - Version 1.7 or later
-  - Configured with virtualenvs.in-project = true
+    - Version 1.7 or later
+    - Configured with virtualenvs.in-project = true
 ```
 
 ### Code Blocks
@@ -128,12 +128,12 @@ What becomes easier or more difficult to do because of this change?
 
 ### ADR Statuses
 
-| Status | Meaning |
-|--------|---------|
-| Proposed | Under discussion, not yet decided |
-| Accepted | Decision has been made and is in effect |
+| Status     | Meaning                                        |
+|------------|------------------------------------------------|
+| Proposed   | Under discussion, not yet decided              |
+| Accepted   | Decision has been made and is in effect        |
 | Deprecated | No longer applies, kept for historical context |
-| Superseded | Replaced by a newer ADR (link to it) |
+| Superseded | Replaced by a newer ADR (link to it)           |
 
 ## Where to Put Documentation
 
@@ -159,18 +159,18 @@ docs/
 
 ### Document Placement Rules
 
-| Type of Document | Location | Example |
-|------------------|----------|---------|
-| Project conventions | `docs/conventions/` | `docs/conventions/commits.md` |
-| Architecture decisions | `docs/adr/` | `docs/adr/0001-hexagonal-architecture.md` |
-| Feature documentation | `docs/` | `docs/multi-account.md` |
-| API reference | `docs/api/` | `docs/api/backend-port.md` |
-| User-facing guides | `docs/guides/` | `docs/guides/getting-started.md` |
-| Project overview | Repository root | `README.md` |
-| Contribution guidelines | Repository root | `CONTRIBUTING.md` |
-| Change history | Repository root | `CHANGELOG.md` |
-| Planned work | Repository root | `ROADMAP.md` |
-| Inline documentation | Source files | Docstrings in Python modules |
+| Type of Document        | Location            | Example                                   |
+|-------------------------|---------------------|-------------------------------------------|
+| Project conventions     | `docs/conventions/` | `docs/conventions/commits.md`             |
+| Architecture decisions  | `docs/adr/`         | `docs/adr/0001-hexagonal-architecture.md` |
+| Feature documentation   | `docs/`             | `docs/multi-account.md`                   |
+| API reference           | `docs/api/`         | `docs/api/backend-port.md`                |
+| User-facing guides      | `docs/guides/`      | `docs/guides/getting-started.md`          |
+| Project overview        | Repository root     | `README.md`                               |
+| Contribution guidelines | Repository root     | `CONTRIBUTING.md`                         |
+| Change history          | Repository root     | `CHANGELOG.md`                            |
+| Planned work            | Repository root     | `ROADMAP.md`                              |
+| Inline documentation    | Source files        | Docstrings in Python modules              |
 
 ### Source Code Documentation
 

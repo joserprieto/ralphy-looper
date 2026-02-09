@@ -1,9 +1,9 @@
 """
-Backend port - Contract for LLM backend execution.
+Backend port — Contract for LLM backend execution.
 
 This Protocol defines how the application layer interacts with
 AI coding assistants (Claude, Gemini, etc.) without knowing
-implementation details.
+implementation details. All backends are async-native.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ class BackendPort(Protocol):
     Implementations must provide:
     - A name property identifying the backend
     - Command building for subprocess execution
-    - Execution with timeout handling
+    - Async execution with timeout handling
     """
 
     @property
@@ -28,20 +28,12 @@ class BackendPort(Protocol):
         ...
 
     def build_command(self, prompt_file: Path) -> list[str]:
-        """
-        Build the command list for subprocess execution.
-
-        Args:
-            prompt_file: Path to the prompt file to send to the backend.
-
-        Returns:
-            List of command arguments for subprocess.run().
-        """
+        """Build the command list for subprocess execution."""
         ...
 
-    def execute(self, prompt_file: Path, timeout: int) -> tuple[str, int]:
+    async def execute(self, prompt_file: Path, timeout: int) -> tuple[str, int]:
         """
-        Execute the backend and return output.
+        Execute the backend asynchronously.
 
         Args:
             prompt_file: Path to the prompt file.
@@ -52,5 +44,6 @@ class BackendPort(Protocol):
             Special exit codes:
                 -1: Timeout exceeded
                 -2: Backend command not found
+                -3: Cancelled
         """
         ...

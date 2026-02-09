@@ -1,6 +1,7 @@
 # Release Workflow
 
-This document describes the step-by-step process for releasing a new version of ralph-orchestrator. Releases are automated through the Makefile and `commit-and-tag-version`.
+This document describes the step-by-step process for releasing a new version of ralph-orchestrator. Releases are
+automated through the Makefile and `commit-and-tag-version`.
 
 ## Prerequisites
 
@@ -22,10 +23,10 @@ git pull --rebase origin main
 
 The Makefile provides targets for each bump type:
 
-| Command | Version Bump | Example |
-|---------|-------------|---------|
-| `make release/patch` | PATCH (0.3.0 -> 0.3.1) | Bug fixes only |
-| `make release/minor` | MINOR (0.3.0 -> 0.4.0) | New features |
+| Command              | Version Bump           | Example          |
+|----------------------|------------------------|------------------|
+| `make release/patch` | PATCH (0.3.0 -> 0.3.1) | Bug fixes only   |
+| `make release/minor` | MINOR (0.3.0 -> 0.4.0) | New features     |
 | `make release/major` | MAJOR (0.3.0 -> 1.0.0) | Breaking changes |
 
 ## Step-by-Step Process
@@ -67,10 +68,11 @@ make release/major
 The release command performs these steps automatically:
 
 1. **Version bump** -- Updates the version in:
-   - `.semver`
-   - `pyproject.toml` (`tool.poetry.version`)
-   - `ralph/__init__.py` (`__version__`)
-2. **CHANGELOG update** -- Prepends a new version section to `CHANGELOG.md` with entries parsed from Conventional Commits since the last tag.
+    - `.semver`
+    - `pyproject.toml` (`tool.poetry.version`)
+    - `ralph/__init__.py` (`__version__`)
+2. **CHANGELOG update** -- Prepends a new version section to `CHANGELOG.md` with entries parsed from Conventional
+   Commits since the last tag.
 3. **Git commit** -- Creates a commit with message `chore(release): <version>`.
 4. **Git tag** -- Creates an annotated tag `v<version>` (e.g., `v0.4.0`).
 

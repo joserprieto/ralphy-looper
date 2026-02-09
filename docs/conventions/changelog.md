@@ -1,6 +1,7 @@
 # CHANGELOG Convention
 
-This project maintains a `CHANGELOG.md` file following the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Entries are generated automatically from Conventional Commits and can also be added manually.
+This project maintains a `CHANGELOG.md` file following the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+format. Entries are generated automatically from Conventional Commits and can also be added manually.
 
 ## Format
 
@@ -15,11 +16,13 @@ All notable changes to this project will be documented in this file.
 
 ### Features
 
-* **orchestrator:** add retry logic with exponential backoff ([abc1234](https://github.com/user/ralph-orchestrator/commit/abc1234))
+* **orchestrator:** add retry logic with exponential
+  backoff ([abc1234](https://github.com/user/ralph-orchestrator/commit/abc1234))
 
 ### Bug Fixes
 
-* **state:** prevent phase_index overflow on resume ([def5678](https://github.com/user/ralph-orchestrator/commit/def5678))
+* **state:** prevent phase_index overflow on
+  resume ([def5678](https://github.com/user/ralph-orchestrator/commit/def5678))
 
 ### BREAKING CHANGES
 
@@ -41,7 +44,8 @@ Sections appear in this order within each version:
 
 ### commit-and-tag-version
 
-The tool [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) (successor to `standard-version`) generates CHANGELOG entries automatically:
+The tool [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) (successor to
+`standard-version`) generates CHANGELOG entries automatically:
 
 ```bash
 # Generate entries from commits since the last tag
@@ -63,23 +67,63 @@ The tool is configured in `package.json` or `.versionrc.json`:
 
 ```json
 {
-  "types": [
-    { "type": "feat", "section": "Features" },
-    { "type": "fix", "section": "Bug Fixes" },
-    { "type": "perf", "section": "Performance Improvements" },
-    { "type": "docs", "section": "Documentation", "hidden": true },
-    { "type": "style", "hidden": true },
-    { "type": "refactor", "hidden": true },
-    { "type": "test", "hidden": true },
-    { "type": "build", "hidden": true },
-    { "type": "ci", "hidden": true },
-    { "type": "chore", "hidden": true }
-  ],
-  "bumpFiles": [
-    { "filename": ".semver", "type": "plain-text" },
-    { "filename": "pyproject.toml", "updater": "scripts/pyproject-updater.js" },
-    { "filename": "ralph/__init__.py", "updater": "scripts/init-updater.js" }
-  ]
+    "types": [
+        {
+            "type": "feat",
+            "section": "Features"
+        },
+        {
+            "type": "fix",
+            "section": "Bug Fixes"
+        },
+        {
+            "type": "perf",
+            "section": "Performance Improvements"
+        },
+        {
+            "type": "docs",
+            "section": "Documentation",
+            "hidden": true
+        },
+        {
+            "type": "style",
+            "hidden": true
+        },
+        {
+            "type": "refactor",
+            "hidden": true
+        },
+        {
+            "type": "test",
+            "hidden": true
+        },
+        {
+            "type": "build",
+            "hidden": true
+        },
+        {
+            "type": "ci",
+            "hidden": true
+        },
+        {
+            "type": "chore",
+            "hidden": true
+        }
+    ],
+    "bumpFiles": [
+        {
+            "filename": ".semver",
+            "type": "plain-text"
+        },
+        {
+            "filename": "pyproject.toml",
+            "updater": "scripts/pyproject-updater.js"
+        },
+        {
+            "filename": "ralph/__init__.py",
+            "updater": "scripts/init-updater.js"
+        }
+    ]
 }
 ```
 
@@ -105,10 +149,10 @@ Reference the templates with:
 
 ```json
 {
-  "header": ".changelog-templates/header.hbs",
-  "commitPartial": ".changelog-templates/commit.hbs",
-  "mainTemplate": ".changelog-templates/template.hbs",
-  "footerPartial": ".changelog-templates/footer.hbs"
+    "header": ".changelog-templates/header.hbs",
+    "commitPartial": ".changelog-templates/commit.hbs",
+    "mainTemplate": ".changelog-templates/template.hbs",
+    "footerPartial": ".changelog-templates/footer.hbs"
 }
 ```
 

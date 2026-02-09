@@ -1,5 +1,5 @@
 """
-Integration tests for AsyncOrchestrator.
+Integration tests for Orchestrator.
 
 Uses real echo commands — no external LLM deps.
 """
@@ -10,13 +10,13 @@ from pathlib import Path
 
 import pytest
 
-from ralph.adapters.backends.async_base import AsyncBaseBackend
-from ralph.app.async_orchestrator import AsyncOrchestrator
+from ralph.adapters.backends.base import BaseBackend
+from ralph.app.orchestrator import Orchestrator
 from ralph.ports.config import OrchestratorConfig, PhaseConfig
 from tests.mothers.state_mother import StateMother
 
 
-class EchoSignalBackend(AsyncBaseBackend):
+class EchoSignalBackend(BaseBackend):
     """Backend that echoes a signal string."""
 
     _name = "echo-signal"
@@ -25,7 +25,7 @@ class EchoSignalBackend(AsyncBaseBackend):
     _default_prompt_mode = "file"
 
 
-class EchoLoopCompleteBackend(AsyncBaseBackend):
+class EchoLoopCompleteBackend(BaseBackend):
     """Backend that echoes LOOP_COMPLETE."""
 
     _name = "echo-loop"
@@ -34,7 +34,7 @@ class EchoLoopCompleteBackend(AsyncBaseBackend):
     _default_prompt_mode = "file"
 
 
-class TestAsyncOrchestratorIntegration:
+class TestOrchestratorIntegration:
     @pytest.fixture
     def prompt_file(self, tmp_path: Path) -> Path:
         p = tmp_path / "prompts" / "phase.md"
@@ -61,27 +61,25 @@ class TestAsyncOrchestratorIntegration:
             output_dir=tmp_path / "output",
         )
 
-    async def test_full_async_loop_with_echo(self, tmp_path: Path, prompt_file: Path) -> None:
+    async def test_full_loop_with_echo(self, tmp_path: Path, prompt_file: Path) -> None:
         config = self._make_config(tmp_path, prompt_file)
         backend = EchoLoopCompleteBackend()
         state_mgr = StateMother.fake_manager()
 
-        orch = AsyncOrchestrator(config=config, backend=backend, state_manager=state_mgr)
+        orch = Orchestrator(config=config, backend=backend, state_manager=state_mgr)
         exit_code = await orch.run()
         assert exit_code == 0
 
-    async def test_async_loop_phase_complete_signal(
-        self, tmp_path: Path, prompt_file: Path
-    ) -> None:
+    async def test_phase_complete_signal(self, tmp_path: Path, prompt_file: Path) -> None:
         config = self._make_config(tmp_path, prompt_file)
         backend = EchoSignalBackend()
         state_mgr = StateMother.fake_manager()
 
-        orch = AsyncOrchestrator(config=config, backend=backend, state_manager=state_mgr)
+        orch = Orchestrator(config=config, backend=backend, state_manager=state_mgr)
         exit_code = await orch.run()
         assert exit_code == 0
 
-    async def test_async_loop_multi_phase(self, tmp_path: Path, prompt_file: Path) -> None:
+    async def test_multi_phase(self, tmp_path: Path, prompt_file: Path) -> None:
         config = self._make_config(
             tmp_path,
             prompt_file,
@@ -93,6 +91,6 @@ class TestAsyncOrchestratorIntegration:
         backend = EchoSignalBackend()
         state_mgr = StateMother.fake_manager()
 
-        orch = AsyncOrchestrator(config=config, backend=backend, state_manager=state_mgr)
+        orch = Orchestrator(config=config, backend=backend, state_manager=state_mgr)
         exit_code = await orch.run()
         assert exit_code == 0

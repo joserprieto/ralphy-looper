@@ -7,17 +7,18 @@ AI coding assistants (Claude, Gemini, etc.) in automated loops.
 
 from __future__ import annotations
 
-from ralph.app.async_orchestrator import AsyncOrchestrator
 from ralph.app.orchestrator import Orchestrator
 from ralph.app.state import FileStateManager
-from ralph.ports.status import HealthStatus, LoopStatus
+from ralph.ports.errors import ErrorKind
+from ralph.ports.status import HealthStatus, LoopPhaseState, LoopStatus
 
 __all__ = [
-    "Orchestrator",
-    "AsyncOrchestrator",
+    "ErrorKind",
     "FileStateManager",
     "HealthStatus",
+    "LoopPhaseState",
     "LoopStatus",
+    "Orchestrator",
 ]
 
 __version__ = "0.3.0"

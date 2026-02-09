@@ -1,6 +1,7 @@
 # Makefile as Task Orchestrator
 
-The `Makefile` at the repository root is the single entry point for all project tasks. Every developer command should be run through `make <target>` to ensure consistency across environments.
+The `Makefile` at the repository root is the single entry point for all project tasks. Every developer command should be
+run through `make <target>` to ensure consistency across environments.
 
 ## Running Commands
 
@@ -19,50 +20,50 @@ make help
 
 ### Dependency Checks
 
-| Target | Description |
-|--------|-------------|
+| Target            | Description                                                      |
+|-------------------|------------------------------------------------------------------|
 | `make check/deps` | Check that Makefile dependencies are installed (python3, poetry) |
-| `make check/venv` | Check that the virtual environment exists |
+| `make check/venv` | Check that the virtual environment exists                        |
 
 ### Installation
 
-| Target | Description |
-|--------|-------------|
+| Target         | Description                             |
+|----------------|-----------------------------------------|
 | `make install` | Install project dependencies via Poetry |
 
 ### Running
 
-| Target | Description |
-|--------|-------------|
-| `make run` | Run ralph CLI (use `ARGS="..."` for arguments) |
-| `make run/init` | Initialize a new project (`ARGS="project-name"`) |
-| `make run/version` | Show ralph version |
+| Target             | Description                                      |
+|--------------------|--------------------------------------------------|
+| `make run`         | Run ralph CLI (use `ARGS="..."` for arguments)   |
+| `make run/init`    | Initialize a new project (`ARGS="project-name"`) |
+| `make run/version` | Show ralph version                               |
 
 ### Testing
 
-| Target | Description |
-|--------|-------------|
-| `make test` | Run all tests |
-| `make test/unit` | Run unit tests only (`tests/unit/`) |
+| Target                  | Description                                       |
+|-------------------------|---------------------------------------------------|
+| `make test`             | Run all tests                                     |
+| `make test/unit`        | Run unit tests only (`tests/unit/`)               |
 | `make test/integration` | Run integration tests only (`tests/integration/`) |
-| `make test/cov` | Run tests with coverage report |
+| `make test/cov`         | Run tests with coverage report                    |
 
 ### Code Quality
 
-| Target | Description |
-|--------|-------------|
-| `make lint` | Run linter (ruff check) |
-| `make lint/fix` | Fix lint issues automatically (ruff check --fix) |
-| `make format` | Format code (ruff format) |
-| `make typecheck` | Run type checker (mypy) |
-| `make qa` | Run all quality checks: lint + typecheck + test |
+| Target           | Description                                      |
+|------------------|--------------------------------------------------|
+| `make lint`      | Run linter (ruff check)                          |
+| `make lint/fix`  | Fix lint issues automatically (ruff check --fix) |
+| `make format`    | Format code (ruff format)                        |
+| `make typecheck` | Run type checker (mypy)                          |
+| `make qa`        | Run all quality checks: lint + typecheck + test  |
 
 ### Cleanup
 
-| Target | Description |
-|--------|-------------|
-| `make clean` | Remove temporary files (`__pycache__`, `.pytest_cache`, etc.) |
-| `make clean/all` | Remove everything including the virtual environment |
+| Target           | Description                                                   |
+|------------------|---------------------------------------------------------------|
+| `make clean`     | Remove temporary files (`__pycache__`, `.pytest_cache`, etc.) |
+| `make clean/all` | Remove everything including the virtual environment           |
 
 ## Common Workflows
 

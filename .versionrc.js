@@ -1,7 +1,7 @@
 /**
  * Configuration for commit-and-tag-version (formerly standard-version).
  *
- * Bump files : .semver, pyproject.toml, ralph/__init__.py
+ * Bump files : .semver, pyproject.toml, ralph/__init__.py, Makefile
  * Changelog  : CHANGELOG.md  (via Handlebars templates in .changelog-templates/)
  * Repo       : https://github.com/joserprieto/ralph-orchestrator
  *
@@ -10,6 +10,12 @@
  *   npx commit-and-tag-version --release-as minor
  *   npx commit-and-tag-version --dry-run
  */
+
+const { readFileSync } = require("fs");
+const { resolve } = require("path");
+
+const tpl = (name) =>
+  readFileSync(resolve(__dirname, ".changelog-templates", name), "utf8");
 
 const config = {
   // ── Tag & commit ────────────────────────────────────────────────────
@@ -22,12 +28,20 @@ const config = {
   userUrlFormat: "https://github.com/{{user}}",
   releaseCommitMessageFormat: "chore(release): {{currentTag}}",
 
-  // ── Handlebars templates ────────────────────────────────────────────
+  // ── Source of truth for reading the current version ─────────────────
+  packageFiles: [
+    {
+      filename: ".semver",
+      type: "plain-text",
+    },
+  ],
+
+  // ── Handlebars templates (loaded as strings) ──────────────────────
   writerOpts: {
-    mainTemplate: ".changelog-templates/template.hbs",
-    headerPartial: ".changelog-templates/header.hbs",
-    commitPartial: ".changelog-templates/commit.hbs",
-    footerPartial: ".changelog-templates/footer.hbs",
+    mainTemplate: tpl("template.hbs"),
+    headerPartial: tpl("header.hbs"),
+    commitPartial: tpl("commit.hbs"),
+    footerPartial: tpl("footer.hbs"),
   },
 
   // ── Conventional-commit types shown in the CHANGELOG ────────────────
@@ -85,6 +99,24 @@ const config = {
           return contents.replace(
             /(__version__\s*=\s*")([^"]+)(")/,
             `$1${version}$3`,
+          );
+        },
+      },
+    },
+    {
+      filename: "Makefile",
+      updater: {
+        readVersion(contents) {
+          const match = contents.match(/^VERSION\s*:=\s*(\S+)/m);
+          if (!match) {
+            throw new Error("Could not find VERSION in Makefile");
+          }
+          return match[1];
+        },
+        writeVersion(contents, version) {
+          return contents.replace(
+            /^(VERSION\s*:=\s*)\S+/m,
+            `$1${version}`,
           );
         },
       },

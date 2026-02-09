@@ -1,8 +1,8 @@
 """
-Backend mixin — Shared logic for sync and async backends.
+Backend mixin — Shared backend logic.
 
-Extracts common __init__, name, and build_command to avoid
-duplication between BaseBackend and AsyncBaseBackend (ADR-009).
+Extracts common __init__, name, and build_command used by
+BaseBackend (ADR-009).
 """
 
 from __future__ import annotations

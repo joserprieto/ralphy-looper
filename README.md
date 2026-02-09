@@ -9,9 +9,9 @@ Full-featured Python orchestrator for AI coding loops with Clean Architecture.
 
 ## Features
 
-- **Clean Architecture** - Ports & Adapters with vertical slicing
+- **Clean Architecture** - Hexagonal (Ports & Adapters)
 - **Multiple Backends** - Claude, Gemini, Codex (Strategy pattern)
-- **Sync & Async** - Traditional sync loop or async with health checks
+- **Async-native** - asyncio-based orchestration with health checks
 - **Type Safety** - Full type hints with mypy strict mode
 - **CLI** - Typer-based with rich output
 - **Testable** - 100+ tests (unit, integration, contract, smoke)
@@ -34,11 +34,8 @@ ralph init my-project
 # Validate configuration
 ralph run ralph.yaml --dry-run
 
-# Run orchestrator (sync)
+# Run orchestrator
 ralph run ralph.yaml
-
-# Run orchestrator (async with health checks)
-ralph run ralph.yaml --async-mode
 
 # Show version
 ralph version
@@ -70,23 +67,23 @@ phases:
 
 ## Backends
 
-| Backend | Command | Default Flags | Prompt Mode |
-|---------|---------|---------------|-------------|
-| claude | `claude` | `-p --dangerously-skip-permissions` | file |
-| gemini | `gemini` | `--yolo` | stdin |
-| codex | `codex` | `--full-auto` | file |
+| Backend | Command  | Default Flags                       | Prompt Mode |
+|---------|----------|-------------------------------------|-------------|
+| claude  | `claude` | `-p --dangerously-skip-permissions` | file        |
+| gemini  | `gemini` | `--yolo`                            | stdin       |
+| codex   | `codex`  | `--full-auto`                       | file        |
 
 ## Exit Codes
 
-| Code | Meaning |
-|------|---------|
-| 0 | Success (completion signal detected) |
-| 1 | Max iterations/runtime reached |
-| 2 | Configuration error |
-| 3 | Pre-flight check failed |
-| 4 | Too many consecutive errors |
-| 5 | Health check abort (async mode) |
-| 130 | Interrupted (SIGINT) |
+| Code | Meaning                              |
+|------|--------------------------------------|
+| 0    | Success (completion signal detected) |
+| 1    | Max iterations/runtime reached       |
+| 2    | Configuration error                  |
+| 3    | Pre-flight check failed              |
+| 4    | Too many consecutive errors          |
+| 5    | Health check abort                   |
+| 130  | Interrupted (SIGINT)                 |
 
 ## Architecture
 
@@ -94,29 +91,29 @@ phases:
 ralph/
 ├── ports/              # Contracts (interfaces)
 │   ├── backend.py      # BackendPort protocol
-│   ├── async_backend.py # AsyncBackendPort protocol
 │   ├── config.py       # ConfigPort + types
 │   ├── state.py        # StatePort protocol
-│   └── status.py       # HealthStatus, LoopStatus
+│   ├── status.py       # HealthStatus, LoopStatus
+│   └── errors.py       # Domain errors
 ├── adapters/           # Implementations
-│   ├── backends/       # Claude, Gemini, Codex (sync + async)
+│   ├── backends/       # Claude, Gemini, Codex
 │   ├── config/         # YAML loader (ACL)
+│   ├── state/          # File state manager
 │   └── cli/            # Typer application
 └── app/                # Application layer
-    ├── orchestrator.py      # Sync orchestrator
-    ├── async_orchestrator.py # Async orchestrator
-    └── state.py             # File state manager
+    ├── orchestrator.py  # Async orchestrator
+    └── _mixin.py        # Shared orchestrator logic
 ```
 
 ## Documentation
 
-| Document | Description |
-|----------|-------------|
-| [docs/usage.md](docs/usage.md) | Complete user guide |
+| Document                                 | Description                          |
+|------------------------------------------|--------------------------------------|
+| [docs/usage.md](docs/usage.md)           | Complete user guide                  |
 | [docs/architecture/](docs/architecture/) | Architecture Decision Records (ADRs) |
-| [docs/conventions/](docs/conventions/) | Development conventions |
-| [ROADMAP.md](ROADMAP.md) | Planned features and known issues |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution guidelines |
+| [docs/conventions/](docs/conventions/)   | Development conventions              |
+| [ROADMAP.md](ROADMAP.md)                 | Planned features and known issues    |
+| [CONTRIBUTING.md](CONTRIBUTING.md)       | Contribution guidelines              |
 
 ## Development
 

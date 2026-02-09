@@ -1,6 +1,7 @@
 # Conventional Commits
 
-This project follows the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) specification (v1.0.0). Every commit message must conform to the format defined here.
+This project follows the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) specification (v1.0.0).
+Every commit message must conform to the format defined here.
 
 ## Format
 
@@ -22,32 +23,32 @@ This project follows the [Conventional Commits](https://www.conventionalcommits.
 
 ## Types
 
-| Type | Purpose | SemVer Impact |
-|------|---------|---------------|
-| `feat` | A new feature visible to the user | MINOR bump |
-| `fix` | A bug fix | PATCH bump |
-| `docs` | Documentation-only changes | No bump |
-| `style` | Formatting, whitespace, missing semicolons -- no logic change | No bump |
-| `refactor` | Code restructuring without changing external behavior | No bump |
-| `perf` | Performance improvement | PATCH bump |
-| `test` | Adding or correcting tests | No bump |
-| `build` | Changes to the build system or external dependencies | No bump |
-| `ci` | Changes to CI/CD configuration files and scripts | No bump |
-| `chore` | Other maintenance tasks (tooling, linting config, etc.) | No bump |
+| Type       | Purpose                                                       | SemVer Impact |
+|------------|---------------------------------------------------------------|---------------|
+| `feat`     | A new feature visible to the user                             | MINOR bump    |
+| `fix`      | A bug fix                                                     | PATCH bump    |
+| `docs`     | Documentation-only changes                                    | No bump       |
+| `style`    | Formatting, whitespace, missing semicolons -- no logic change | No bump       |
+| `refactor` | Code restructuring without changing external behavior         | No bump       |
+| `perf`     | Performance improvement                                       | PATCH bump    |
+| `test`     | Adding or correcting tests                                    | No bump       |
+| `build`    | Changes to the build system or external dependencies          | No bump       |
+| `ci`       | Changes to CI/CD configuration files and scripts              | No bump       |
+| `chore`    | Other maintenance tasks (tooling, linting config, etc.)       | No bump       |
 
 ## Scopes
 
 Use the following scopes specific to ralph-orchestrator:
 
-| Scope | Applies To |
-|-------|------------|
-| `orchestrator` | Core orchestration loop (`ralph/app/orchestrator.py`) |
-| `backend` | Backend adapters -- Claude, Gemini, Codex (`ralph/adapters/backends/`) |
-| `cli` | CLI adapter and commands (`ralph/adapters/cli/typer_app.py`) |
-| `config` | Configuration loading and types (`ralph/adapters/config/`, `ralph/ports/config.py`) |
-| `state` | State management (`ralph/app/state.py`, `ralph/ports/state.py`) |
-| `ports` | Port interfaces / contracts (`ralph/ports/`) |
-| `deps` | Dependency management (`pyproject.toml`, `poetry.lock`) |
+| Scope          | Applies To                                                                          |
+|----------------|-------------------------------------------------------------------------------------|
+| `orchestrator` | Core orchestration loop (`ralph/app/orchestrator.py`)                               |
+| `backend`      | Backend adapters -- Claude, Gemini, Codex (`ralph/adapters/backends/`)              |
+| `cli`          | CLI adapter and commands (`ralph/adapters/cli/typer_app.py`)                        |
+| `config`       | Configuration loading and types (`ralph/adapters/config/`, `ralph/ports/config.py`) |
+| `state`        | State management (`ralph/app/state.py`, `ralph/ports/state.py`)                     |
+| `ports`        | Port interfaces / contracts (`ralph/ports/`)                                        |
+| `deps`         | Dependency management (`pyproject.toml`, `poetry.lock`)                             |
 
 When a change spans multiple scopes, either pick the most significant one or omit the scope entirely.
 
@@ -70,7 +71,8 @@ BREAKING CHANGE: BackendPort.execute now returns a BackendResult dataclass
 instead of a tuple. All backend adapters must be updated.
 ```
 
-Both approaches trigger a MAJOR version bump (once the project reaches 1.0.0). While the project is at 0.x, breaking changes bump MINOR.
+Both approaches trigger a MAJOR version bump (once the project reaches 1.0.0). While the project is at 0.x, breaking
+changes bump MINOR.
 
 ## Examples
 
@@ -156,4 +158,6 @@ field. Existing configurations without this field will fail validation.
 
 ## Tooling
 
-Commit messages are validated by [commitlint](https://commitlint.js.org/) (when configured) or can be checked manually against this document. The `commit-and-tag-version` tool parses these messages to generate CHANGELOG entries automatically.
+Commit messages are validated by [commitlint](https://commitlint.js.org/) (when configured) or can be checked manually
+against this document. The `commit-and-tag-version` tool parses these messages to generate CHANGELOG entries
+automatically.

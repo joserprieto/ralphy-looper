@@ -1,12 +1,13 @@
 """
-Orchestrator mixin — Shared logic for sync and async orchestrators.
+Orchestrator mixin — Shared orchestrator logic.
 
-Extracts common methods to avoid duplication between
-Orchestrator and AsyncOrchestrator (following _BackendMixin pattern).
+Extracts common methods used by the Orchestrator
+(following _BackendMixin pattern).
 """
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -18,7 +19,7 @@ class _OrchestratorMixin:
     Shared orchestrator functionality.
 
     Provides:
-    - _detect_signals(): Scan output for completion signals
+    - _detect_signals(): Scan output for completion signals (word-boundary aware)
     - run_dry(): Validate configuration without executing
     - _format_log_content(): Build structured log file content
     """
@@ -26,11 +27,11 @@ class _OrchestratorMixin:
     _config: OrchestratorConfig
 
     def _detect_signals(self, output: str) -> list[str]:
-        """Scan output for completion signals."""
+        """Scan output for completion signals using word boundaries."""
         signals: list[str] = []
-        if self._config.completion_signal in output:
+        if re.search(rf"\b{re.escape(self._config.completion_signal)}\b", output):
             signals.append("LOOP_COMPLETE")
-        if self._config.phase_completion_signal in output:
+        if re.search(rf"\b{re.escape(self._config.phase_completion_signal)}\b", output):
             signals.append("PHASE_COMPLETE")
         return signals
 
