@@ -10,18 +10,25 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import signal
+import tempfile
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from ralph.app._mixin import _SIGNAL_LOOP, _SIGNAL_PHASE, _OrchestratorMixin
 from ralph.ports.backend import BackendPort, OutputCallback
 from ralph.ports.config import OrchestratorConfig, PhaseConfig
+from ralph.ports.consensus import check_consensus, resolve_min_pass
 from ralph.ports.errors import classify_exit_code
 from ralph.ports.logging import IterationLogPort
 from ralph.ports.state import LoopState, StatePort
 from ralph.ports.status import HealthStatus, LoopPhaseState, LoopStatus
+from ralph.ports.verification import VerificationResult
+
+if TYPE_CHECKING:
+    from ralph.ports.verification import VerificationPort
 
 
 class Orchestrator(_OrchestratorMixin):
@@ -41,6 +48,8 @@ class Orchestrator(_OrchestratorMixin):
         on_status_change: Callable[[LoopStatus], None] | None = None,
         on_output: OutputCallback | None = None,
         log_port: IterationLogPort | None = None,
+        verifiers: list[VerificationPort] | None = None,
+        skip_verification: bool = False,
     ) -> None:
         self._config = config
         self._backend = backend
@@ -48,10 +57,14 @@ class Orchestrator(_OrchestratorMixin):
         self._on_status_change = on_status_change
         self._on_output = on_output
         self._log_port = log_port
+        self._verifiers: list[VerificationPort] = verifiers or []
+        self._skip_verification = skip_verification
 
         self._state: LoopState | None = None
         self._last_heartbeat: float = 0.0
         self._shutdown_requested = False
+        self._feedback_prompt: Path | None = None
+        self._verification_retries: dict[int, int] = {}
 
     async def run(self) -> int:
         """
@@ -63,6 +76,7 @@ class Orchestrator(_OrchestratorMixin):
                 1 - Max iterations/runtime reached
                 4 - Too many consecutive errors
                 5 - Health check abort
+                6 - Verification failed (retries exhausted or abort)
                 130 - User interrupt (SIGINT/SIGTERM/SIGHUP)
         """
         self._setup_signal_handlers()
@@ -151,12 +165,13 @@ class Orchestrator(_OrchestratorMixin):
                 )
             )
 
-            # Execute iteration
+            # Execute iteration — use feedback prompt if available
             iter_start = time.time()
             self._last_heartbeat = iter_start
 
+            prompt_to_use = self._feedback_prompt or phase.prompt
             output, exit_code = await self._backend.execute(
-                phase.prompt,
+                prompt_to_use,
                 timeout,
                 on_output=self._on_output,
             )
@@ -169,30 +184,39 @@ class Orchestrator(_OrchestratorMixin):
                 self._log_iteration, phase, output, exit_code, duration, signals
             )
 
-            # Check signals
-            if _SIGNAL_LOOP in signals:
-                self._notify(
-                    LoopStatus(
-                        phase=phase.id,
-                        iteration=self._state.iteration,
-                        state=LoopPhaseState.COMPLETED,
-                        health=HealthStatus.HEALTHY,
-                    )
+            # Check signals — both pass through verification gate
+            if _SIGNAL_LOOP in signals or _SIGNAL_PHASE in signals:
+                verification_passed = await self._verify_phase_if_enabled(
+                    phase, phase_index, output
                 )
-                await asyncio.to_thread(self._state_manager.save, self._state)
-                return 0
-
-            if _SIGNAL_PHASE in signals:
-                self._notify(
-                    LoopStatus(
-                        phase=phase.id,
-                        iteration=self._state.iteration,
-                        state=LoopPhaseState.COMPLETED,
-                        health=HealthStatus.HEALTHY,
+                if verification_passed:
+                    self._cleanup_feedback_prompt()
+                    self._notify(
+                        LoopStatus(
+                            phase=phase.id,
+                            iteration=self._state.iteration,
+                            state=LoopPhaseState.COMPLETED,
+                            health=HealthStatus.HEALTHY,
+                        )
                     )
-                )
-                return 0  # Move to next phase
+                    if _SIGNAL_LOOP in signals:
+                        await asyncio.to_thread(self._state_manager.save, self._state)
+                    return 0
+                else:
+                    # Verification failed — handle retry or abort
+                    abort_code = self._handle_verification_failure(phase_index)
+                    if abort_code is not None:
+                        self._cleanup_feedback_prompt()
+                        return abort_code
+                    # Retry: increment iteration and continue loop
+                    self._state = LoopState(
+                        phase_index=self._state.phase_index,
+                        iteration=self._state.iteration + 1,
+                    )
+                    await asyncio.to_thread(self._state_manager.save, self._state)
+                    continue
 
+            # No signal detected — normal iteration progression
             # Update state
             self._state = LoopState(
                 phase_index=self._state.phase_index,
@@ -232,6 +256,146 @@ class Orchestrator(_OrchestratorMixin):
                 await asyncio.sleep(self._config.iteration_delay_seconds)
 
         return 1  # Max iterations reached
+
+    # --- Verification gate methods ---
+
+    async def _verify_phase_if_enabled(
+        self,
+        phase: PhaseConfig,
+        phase_index: int,
+        output: str,
+    ) -> bool:
+        """
+        Run verification if enabled. Returns True if verification passes or is skipped.
+        """
+        if self._skip_verification or not self._verifiers:
+            return True
+
+        # Resolve per-phase verify override
+        phase_verify = phase.verify
+        if phase_verify is False:
+            return True
+        if phase_verify is None and not self._config.verify_phases:
+            return True
+
+        # Notify: verifying
+        self._notify(
+            LoopStatus(
+                phase=phase.id,
+                iteration=self._state.iteration if self._state else 0,
+                state=LoopPhaseState.VERIFYING,
+                health=HealthStatus.HEALTHY,
+            )
+        )
+
+        # Resolve which verifiers to use
+        active_verifiers = self._resolve_verifiers(phase)
+        if not active_verifiers:
+            return True
+
+        # Run verifiers concurrently
+        tasks = [v.verify(phase, output) for v in active_verifiers]
+        raw_results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        # Convert exceptions to failed results
+        results: list[VerificationResult] = []
+        for i, raw in enumerate(raw_results):
+            if isinstance(raw, BaseException):
+                results.append(
+                    VerificationResult(
+                        passed=False,
+                        reason=f"Verifier raised exception: {raw}",
+                        verifier_name=active_verifiers[i].name,
+                    )
+                )
+            else:
+                results.append(raw)
+
+        # Resolve consensus
+        consensus = phase.verification_consensus or self._config.verification_consensus
+        min_pass_val = resolve_min_pass(
+            consensus=consensus,
+            min_pass=phase.min_pass,
+            num_backends=len(active_verifiers),
+        )
+        passed = check_consensus(results, min_pass_val)
+
+        if not passed:
+            self._build_feedback_prompt(phase, results)
+
+        return passed
+
+    def _resolve_verifiers(self, phase: PhaseConfig) -> list[VerificationPort]:
+        """Resolve which verifiers to use for a phase."""
+        if phase.verification_backends:
+            names = set(phase.verification_backends)
+            return [v for v in self._verifiers if v.name in names]
+        return list(self._verifiers)
+
+    def _handle_verification_failure(self, phase_index: int) -> int | None:
+        """Handle verification failure. Returns exit code or None to retry."""
+        if self._config.on_verification_failure == "abort":
+            return 6
+
+        retries = self._verification_retries.get(phase_index, 0)
+        if retries >= self._config.max_verification_retries:
+            return 6
+
+        self._verification_retries[phase_index] = retries + 1
+        return None
+
+    def _build_feedback_prompt(
+        self,
+        phase: PhaseConfig,
+        results: list[VerificationResult],
+    ) -> None:
+        """Build a feedback prompt from failed verification results."""
+        # Clean up previous feedback prompt
+        self._cleanup_feedback_prompt()
+
+        # Read original prompt
+        try:
+            original = phase.prompt.read_text()
+        except OSError:
+            original = f"Phase: {phase.id}"
+
+        # Collect feedback from failed verifiers only
+        feedback_lines: list[str] = []
+        for r in results:
+            if not r.passed:
+                feedback_lines.append(f"### Verifier: {r.verifier_name}")
+                feedback_lines.append(f"**Reason:** {r.reason}")
+                if r.details:
+                    feedback_lines.append("**Details:**")
+                    for d in r.details:
+                        feedback_lines.append(f"- {d}")
+                feedback_lines.append("")
+
+        feedback_section = "\n".join(feedback_lines)
+        content = f"""{original}
+
+---
+
+## VERIFICATION FEEDBACK
+
+The previous attempt did not pass verification. Please address the following issues:
+
+{feedback_section}
+"""
+        # Write to temp file
+        fd, path = tempfile.mkstemp(suffix=".md", prefix="ralph-feedback-")
+        import os
+
+        os.close(fd)
+        feedback_path = Path(path)
+        feedback_path.write_text(content)
+        self._feedback_prompt = feedback_path
+
+    def _cleanup_feedback_prompt(self) -> None:
+        """Remove temp feedback prompt file if it exists."""
+        if self._feedback_prompt is not None:
+            self._feedback_prompt.unlink(missing_ok=True)
+            self._feedback_prompt = None
 
     async def _health_check(self, loop_task: asyncio.Task[int]) -> int | None:
         """Monitor heartbeat and detect hangs."""

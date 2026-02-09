@@ -12,6 +12,7 @@ from ralph.ports.config import ConfigPort, OrchestratorConfig, PhaseConfig
 from ralph.ports.errors import ErrorKind, classify_exit_code
 from ralph.ports.state import LoopState, StatePort
 from ralph.ports.status import HealthStatus, LoopPhaseState, LoopStatus
+from ralph.ports.verification import VerificationPort, VerificationResult
 
 __all__ = [
     "BackendPort",
@@ -24,5 +25,7 @@ __all__ = [
     "OrchestratorConfig",
     "PhaseConfig",
     "StatePort",
+    "VerificationPort",
+    "VerificationResult",
     "classify_exit_code",
 ]

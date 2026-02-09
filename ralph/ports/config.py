@@ -36,6 +36,22 @@ class PhaseConfig:
     max_iterations: int | None = None
     """Per-phase iteration limit (overrides global)."""
 
+    # Verification settings (per-phase overrides)
+    verify: bool | None = None
+    """Enable/disable verification for this phase. None = inherit from global."""
+
+    verification_backends: tuple[str, ...] | None = None
+    """Backend names to use as verifiers. None = use global setting."""
+
+    verification_prompt: Path | None = None
+    """Custom verification prompt. None = auto-generate from phase prompt."""
+
+    verification_consensus: str | None = None
+    """Consensus strategy override ('all', 'majority', 'any'). None = use global."""
+
+    min_pass: int | None = None
+    """Explicit minimum pass count. Overrides consensus calculation."""
+
 
 @dataclass(frozen=True)
 class OrchestratorConfig:
@@ -102,6 +118,22 @@ class OrchestratorConfig:
 
     retry_max_delay_seconds: float = 60.0
     """Maximum delay for exponential backoff (seconds)."""
+
+    # Verification settings
+    verify_phases: bool = False
+    """Enable phase verification globally."""
+
+    verification_backends: tuple[str, ...] = ()
+    """Backend names to use as verification agents."""
+
+    verification_consensus: str = "all"
+    """Consensus strategy: 'all', 'majority', or 'any'."""
+
+    on_verification_failure: str = "retry"
+    """Action on verification failure: 'retry' or 'abort'."""
+
+    max_verification_retries: int = 2
+    """Maximum number of verification retry attempts per phase."""
 
     # Paths
     state_dir: Path = field(default_factory=lambda: Path("state"))

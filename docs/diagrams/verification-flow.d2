@@ -1,0 +1,161 @@
+# Verification Flow — Phase Verification Agents
+# Ralph Orchestrator v0.6.0
+#
+# Palette: JRP (Sage, Fern, Clay, Slate, Honey, Moss)
+
+direction: down
+
+# --- Nodes ---
+
+phase_n: "Phase N\nExecute" {
+  style: {
+    fill: "#3d5a3d"
+    font-color: "#ebf0ec"
+    border-radius: 8
+  }
+}
+
+signal: "PHASE_COMPLETE\nDetected" {
+  style: {
+    fill: "#3a5a7a"
+    font-color: "#eaeff5"
+    border-radius: 8
+  }
+}
+
+verification: "Verification" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 4
+  }
+
+  verifier_1: "Verifier 1" {
+    style: {
+      fill: "#3a5a7a"
+      font-color: "#eaeff5"
+      border-radius: 4
+    }
+  }
+  verifier_2: "Verifier 2" {
+    style: {
+      fill: "#3a5a7a"
+      font-color: "#eaeff5"
+      border-radius: 4
+    }
+  }
+  verifier_n: "Verifier N" {
+    style: {
+      fill: "#3a5a7a"
+      font-color: "#eaeff5"
+      border-radius: 4
+    }
+  }
+
+  gather: "asyncio.gather()" {
+    style: {
+      fill: "#3a5a7a"
+      font-color: "#eaeff5"
+      border-radius: 4
+      font-size: 13
+    }
+  }
+
+  verifier_1 -> gather
+  verifier_2 -> gather
+  verifier_n -> gather
+}
+
+consensus: "Consensus\nStrategy" {
+  shape: diamond
+  style: {
+    fill: "#8a7a2a"
+    font-color: "#f0efe6"
+  }
+}
+
+phase_next: "Phase N+1" {
+  style: {
+    fill: "#2d6a2d"
+    font-color: "#eaf0eb"
+    border-radius: 8
+  }
+}
+
+feedback: "Feedback\n+ Re-run Phase N" {
+  style: {
+    fill: "#8a3a3a"
+    font-color: "#f5eceb"
+    border-radius: 8
+  }
+}
+
+retry_check: "Retries\nExceeded?" {
+  shape: diamond
+  style: {
+    fill: "#8a7a2a"
+    font-color: "#f0efe6"
+  }
+}
+
+abort: "Abort\nwith Report" {
+  style: {
+    fill: "#8a3a3a"
+    font-color: "#f5eceb"
+    border-radius: 8
+  }
+}
+
+# --- Edges ---
+
+phase_n -> signal: "output" {
+  style: {
+    stroke: "#3d5a3d"
+  }
+}
+
+signal -> verification: "verify" {
+  style: {
+    stroke: "#3a5a7a"
+  }
+}
+
+verification -> consensus: "results" {
+  style: {
+    stroke: "#3a5a7a"
+  }
+}
+
+consensus -> phase_next: "OK" {
+  style: {
+    stroke: "#2d6a2d"
+    stroke-width: 3
+  }
+}
+
+consensus -> feedback: "KO" {
+  style: {
+    stroke: "#8a3a3a"
+    stroke-width: 3
+  }
+}
+
+feedback -> retry_check: {
+  style: {
+    stroke: "#8a3a3a"
+  }
+}
+
+retry_check -> phase_n: "No — retry" {
+  style: {
+    stroke: "#8a7a2a"
+    stroke-dash: 5
+  }
+}
+
+retry_check -> abort: "Yes — abort" {
+  style: {
+    stroke: "#8a3a3a"
+    stroke-width: 3
+  }
+}

@@ -24,6 +24,7 @@ class LoopPhaseState(Enum):
 
     IDLE = "idle"
     EXECUTING = "executing"
+    VERIFYING = "verifying"
     COMPLETED = "completed"
     ERROR = "error"
 

@@ -25,11 +25,12 @@ class TestLoopPhaseState:
     def test_loop_phase_state_enum_values(self) -> None:
         assert LoopPhaseState.IDLE.value == "idle"
         assert LoopPhaseState.EXECUTING.value == "executing"
+        assert LoopPhaseState.VERIFYING.value == "verifying"
         assert LoopPhaseState.COMPLETED.value == "completed"
         assert LoopPhaseState.ERROR.value == "error"
 
     def test_loop_phase_state_members(self) -> None:
-        assert len(LoopPhaseState) == 4
+        assert len(LoopPhaseState) == 5
 
 
 class TestLoopStatus:

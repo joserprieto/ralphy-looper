@@ -21,6 +21,8 @@ architectural decisions, their context, the alternatives considered, and their c
 | ADR-012                                                 | *(reserved)*                                         | -        | -          |
 | ADR-013                                                 | *(reserved)*                                         | -        | -          |
 | [ADR-014](adr-014-testing-strategy.md)                  | Testing Strategy — Deterministic E2E with Mock Backends | Accepted | 2026-02-08 |
+| [ADR-015](ADR-015-output-streaming.md)                  | Real-Time Output Streaming via Async Pipe Tee           | Accepted | 2026-02-09 |
+| [ADR-016](ADR-016-phase-verification-agents.md)         | Phase Verification Agents — Multi-Agent Consensus       | Proposed | 2026-02-09 |
 
 ## How to Use
 

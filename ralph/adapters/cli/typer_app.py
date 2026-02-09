@@ -18,13 +18,15 @@ import typer
 from rich.console import Console
 
 from ralph import __version__
-from ralph.adapters.backends import get_backend
+from ralph.adapters.backends import REGISTRY, get_backend
 from ralph.adapters.config import YamlConfigLoader
 from ralph.adapters.logging import FileIterationLogger
 from ralph.adapters.state import FileStateManager
+from ralph.adapters.verification.backend_verifier import BackendVerifier
 from ralph.app.orchestrator import Orchestrator
 from ralph.ports.config import ConfigError, OrchestratorConfig
 from ralph.ports.status import LoopPhaseState, LoopStatus
+from ralph.ports.verification import VerificationPort
 
 app = typer.Typer(
     name="ralph",
@@ -62,6 +64,11 @@ def run(
         "-q",
         help="Suppress backend output streaming",
     ),
+    skip_verification: bool = typer.Option(
+        False,
+        "--skip-verification",
+        help="Skip phase verification even when configured",
+    ),
 ) -> None:
     """
     Run the Ralph Loop orchestrator.
@@ -90,7 +97,9 @@ def run(
         console.print("[bold green]All pre-flight checks passed[/]")
         raise typer.Exit(0)
 
-    exit_code = _run_orchestrator(orchestrator_config, quiet=quiet)
+    exit_code = _run_orchestrator(
+        orchestrator_config, quiet=quiet, skip_verification=skip_verification
+    )
 
     # Report result
     if exit_code == 0:
@@ -101,6 +110,8 @@ def run(
         console.print("\n[bold red]Too many consecutive errors[/]")
     elif exit_code == 5:
         console.print("\n[bold red]Health check abort: backend appears hung[/]")
+    elif exit_code == 6:
+        console.print("\n[bold red]Verification failed[/]")
     elif exit_code == 130:
         console.print("\n[bold yellow]Interrupted - state saved[/]")
 
@@ -329,7 +340,12 @@ PHASE_COMPLETE: phase-01
 _DANGEROUS_FLAGS = {"--dangerously-skip-permissions", "--yolo", "--full-auto"}
 
 
-def _run_orchestrator(config: OrchestratorConfig, *, quiet: bool = False) -> int:
+def _run_orchestrator(
+    config: OrchestratorConfig,
+    *,
+    quiet: bool = False,
+    skip_verification: bool = False,
+) -> int:
     """Run the orchestrator."""
     # Warn about permissive flags
     active = _DANGEROUS_FLAGS & set(config.backend_flags or ())
@@ -351,9 +367,26 @@ def _run_orchestrator(config: OrchestratorConfig, *, quiet: bool = False) -> int
         backend_name=backend.name,
     )
 
+    # Create verification agents from configured backends
+    verifiers: list[VerificationPort] = []
+    if config.verify_phases and config.verification_backends and not skip_verification:
+        for vb_name in config.verification_backends:
+            try:
+                vb = get_backend(
+                    vb_name,
+                    command=config.backend_command if vb_name == config.backend_name else None,
+                    flags=config.backend_flags if vb_name == config.backend_name else None,
+                    prompt_mode=config.backend_prompt_mode,
+                )
+                verifiers.append(BackendVerifier(vb, timeout=config.backend_timeout_seconds))
+            except KeyError:
+                console.print(f"[bold yellow]Warning: Unknown verification backend: {vb_name}[/]")
+
     def on_status(status: LoopStatus) -> None:
         if status.state == LoopPhaseState.EXECUTING:
             console.print(f"\n[bold yellow]>>> Iteration {status.iteration} [{status.phase}][/]")
+        elif status.state == LoopPhaseState.VERIFYING:
+            console.print(f"[bold cyan]Verifying: {status.phase}[/]")
         elif status.state == LoopPhaseState.COMPLETED:
             console.print(f"[bold green]Completed: {status.phase}[/]")
         elif status.state == LoopPhaseState.ERROR:
@@ -369,6 +402,8 @@ def _run_orchestrator(config: OrchestratorConfig, *, quiet: bool = False) -> int
         on_status_change=on_status,
         on_output=None if quiet else _on_output,
         log_port=log_port,
+        verifiers=verifiers if verifiers else None,
+        skip_verification=skip_verification,
     )
 
     # Show current phase (read state to show correct phase when resuming)
@@ -379,6 +414,8 @@ def _run_orchestrator(config: OrchestratorConfig, *, quiet: bool = False) -> int
     console.print(f"[dim]Backend: {backend.name}[/]")
     console.print(f"[dim]Prompt: {phase.prompt}[/]")
     console.print(f"[dim]Max iterations: {phase.max_iterations or config.max_iterations}[/]")
+    if verifiers:
+        console.print(f"[dim]Verification: {len(verifiers)} verifier(s)[/]")
 
     return asyncio.run(orchestrator.run())
 
@@ -401,6 +438,19 @@ def _preflight_checks(config: OrchestratorConfig) -> list[str]:
     for phase in config.phases:
         if not phase.prompt.exists():
             errors.append(f"Phase {phase.id}: Prompt not found: {phase.prompt}")
+
+    # Verification backends exist in registry
+    if config.verify_phases:
+        for vb_name in config.verification_backends:
+            if vb_name not in REGISTRY:
+                errors.append(f"Verification backend not found: {vb_name}")
+
+        # Phase-level verification prompt files exist
+        for phase in config.phases:
+            if phase.verification_prompt is not None and not phase.verification_prompt.exists():
+                errors.append(
+                    f"Phase {phase.id}: Verification prompt not found: {phase.verification_prompt}"
+                )
 
     # Writable directories
     for dir_name, dir_path in [

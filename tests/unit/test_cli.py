@@ -234,3 +234,55 @@ class TestQuietFlag:
             timeout=10,
         )
         assert "-q" in result.stdout
+
+
+class TestSkipVerificationFlag:
+    """Tests for --skip-verification flag."""
+
+    def test_run_accepts_skip_verification_flag(self) -> None:
+        """The --skip-verification flag should be available on the run command."""
+        result = subprocess.run(
+            [sys.executable, "-m", "ralph", "run", "--help"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        assert result.returncode == 0
+        assert "--skip-verification" in result.stdout
+
+    def test_exit_code_6_reported(self, tmp_path: Path) -> None:
+        """Exit code 6 should report verification failure in run command."""
+        from unittest.mock import patch
+
+        from ralph.adapters.cli.typer_app import _run_orchestrator
+
+        # Verify _run_orchestrator returns 6 when asyncio.run returns 6
+        from ralph.ports.config import OrchestratorConfig, PhaseConfig
+
+        prompt_file = tmp_path / "prompt.md"
+        prompt_file.write_text("# Test")
+
+        config = OrchestratorConfig(
+            phases=(PhaseConfig(id="test", prompt=prompt_file, name="Test", max_iterations=1),),
+            backend_name="claude",
+            backend_command="echo",
+            backend_flags=(),
+            max_iterations=1,
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+            output_dir=tmp_path / "output",
+        )
+
+        with (
+            patch.object(
+                __import__("ralph.adapters.cli.typer_app", fromlist=["console"]).console,
+                "print",
+            ),
+            patch(
+                "ralph.adapters.cli.typer_app.asyncio.run",
+                return_value=6,
+            ),
+        ):
+            exit_code = _run_orchestrator(config)
+
+        assert exit_code == 6

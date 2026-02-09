@@ -3,6 +3,7 @@
 ## Guides
 
 - [Usage Guide](usage.md) — Installation, configuration, and running Ralph
+- [Phase Verification](verification.md) — Multi-agent verification for phase completion (v0.6.0)
 
 ## Architecture
 
@@ -11,6 +12,12 @@
 ## Conventions
 
 - [Development Conventions](conventions/index.md) — Commits, versioning, releases
+
+## Diagrams
+
+- [Verification Flow](diagrams/verification-flow.svg)
+- [Verification Architecture](diagrams/verification-architecture.svg)
+- [Consensus Strategies](diagrams/verification-consensus.svg)
 
 ## Reference
 

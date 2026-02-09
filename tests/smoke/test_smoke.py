@@ -53,6 +53,8 @@ class TestImports:
             OrchestratorConfig,
             PhaseConfig,
             StatePort,
+            VerificationPort,
+            VerificationResult,
         )
 
         assert all(
@@ -66,8 +68,26 @@ class TestImports:
                 OrchestratorConfig,
                 PhaseConfig,
                 StatePort,
+                VerificationPort,
+                VerificationResult,
             ]
         )
+
+    def test_verification_adapter_importable(self) -> None:
+        from ralph.adapters.verification import BackendVerifier
+
+        assert BackendVerifier is not None
+
+    def test_consensus_importable(self) -> None:
+        from ralph.ports.consensus import check_consensus, resolve_min_pass
+
+        assert check_consensus is not None
+        assert resolve_min_pass is not None
+
+    def test_verifying_state_exists(self) -> None:
+        from ralph.ports.status import LoopPhaseState
+
+        assert LoopPhaseState.VERIFYING.value == "verifying"
 
 
 class TestCLI:

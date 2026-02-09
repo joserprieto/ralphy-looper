@@ -29,7 +29,15 @@ DEFAULT_ORCHESTRATOR = {
     "max_log_files": 100,
     "retry_base_delay_seconds": 1.0,
     "retry_max_delay_seconds": 60.0,
+    "verify_phases": False,
+    "verification_backends": [],
+    "verification_consensus": "all",
+    "on_verification_failure": "retry",
+    "max_verification_retries": 2,
 }
+
+_VALID_CONSENSUS = {"all", "majority", "any"}
+_VALID_FAILURE_ACTION = {"retry", "abort"}
 
 DEFAULT_BACKEND = {
     "prompt_mode": "file",
@@ -93,6 +101,7 @@ class YamlConfigLoader:
         phases = tuple(self._translate_phase(p, base_path) for p in raw.get("phases", []))
 
         # Build internal config
+        verification_backends_raw = orch.get("verification_backends", [])
         return OrchestratorConfig(
             phases=phases,
             backend_name=backend.get("name", "claude"),
@@ -114,6 +123,11 @@ class YamlConfigLoader:
             state_dir=self._resolve_path(paths["state_dir"], base_path),
             logs_dir=self._resolve_path(paths["logs_dir"], base_path),
             output_dir=self._resolve_path(paths["output_dir"], base_path),
+            verify_phases=bool(orch.get("verify_phases", False)),
+            verification_backends=tuple(verification_backends_raw),
+            verification_consensus=orch["verification_consensus"],
+            on_verification_failure=orch["on_verification_failure"],
+            max_verification_retries=int(orch.get("max_verification_retries", 2)),
         )
 
     def _translate_phase(self, raw_phase: dict[str, Any], base_path: Path) -> PhaseConfig:
@@ -124,11 +138,26 @@ class YamlConfigLoader:
         if not prompt_path.is_absolute():
             prompt_path = base_path / prompt_path
 
+        # Verification prompt path resolution
+        verification_prompt: Path | None = None
+        if "verification_prompt" in raw_phase:
+            vp = Path(raw_phase["verification_prompt"])
+            verification_prompt = vp if vp.is_absolute() else base_path / vp
+
+        # Verification backends
+        vb_raw = raw_phase.get("verification_backends")
+        verification_backends = tuple(vb_raw) if vb_raw is not None else None
+
         return PhaseConfig(
             id=raw_phase["id"],
             prompt=prompt_path,
             name=raw_phase.get("name"),
             max_iterations=raw_phase.get("max_iterations"),
+            verify=raw_phase.get("verify"),
+            verification_backends=verification_backends,
+            verification_prompt=verification_prompt,
+            verification_consensus=raw_phase.get("verification_consensus"),
+            min_pass=raw_phase.get("min_pass"),
         )
 
     @staticmethod
@@ -162,5 +191,28 @@ class YamlConfigLoader:
                 errors.append(f"phases[{i}].id is required")
             if not phase.get("prompt"):
                 errors.append(f"phases[{i}].prompt is required")
+
+        # Verification settings validation
+        orch = raw.get("orchestrator", {})
+        failure_action = orch.get("on_verification_failure")
+        if failure_action is not None and failure_action not in _VALID_FAILURE_ACTION:
+            errors.append(
+                f"on_verification_failure must be 'retry' or 'abort', got '{failure_action}'"
+            )
+
+        consensus = orch.get("verification_consensus")
+        if consensus is not None and consensus not in _VALID_CONSENSUS:
+            errors.append(
+                f"verification_consensus must be 'all', 'majority', or 'any', got '{consensus}'"
+            )
+
+        # Per-phase verification validation
+        for i, phase in enumerate(phases):
+            pc = phase.get("verification_consensus")
+            if pc is not None and pc not in _VALID_CONSENSUS:
+                errors.append(
+                    f"phases[{i}].verification_consensus must be 'all', 'majority', "
+                    f"or 'any', got '{pc}'"
+                )
 
         return errors

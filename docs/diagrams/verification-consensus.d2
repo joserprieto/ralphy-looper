@@ -1,0 +1,191 @@
+# Consensus Strategies Comparison
+# Ralph Orchestrator v0.6.0
+#
+# Palette: JRP (Sage, Fern, Clay, Slate, Honey, Moss)
+# Shows 4 strategies side by side: all, majority, any, min_pass: 2
+
+direction: right
+
+# --- Strategy: ALL ---
+
+all: "all\n(min_pass = 3)" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 8
+  }
+
+  v1: "Verifier 1\nPASS" {
+    style: {
+      fill: "#7cad81"
+      font-color: "#141a14"
+      border-radius: 4
+    }
+  }
+  v2: "Verifier 2\nPASS" {
+    style: {
+      fill: "#7cad81"
+      font-color: "#141a14"
+      border-radius: 4
+    }
+  }
+  v3: "Verifier 3\nPASS" {
+    style: {
+      fill: "#7cad81"
+      font-color: "#141a14"
+      border-radius: 4
+    }
+  }
+
+  result: "PASS\n3/3" {
+    style: {
+      fill: "#2d6a2d"
+      font-color: "#eaf0eb"
+      border-radius: 8
+      font-size: 16
+      bold: true
+    }
+  }
+
+  v1 -> result
+  v2 -> result
+  v3 -> result
+}
+
+# --- Strategy: MAJORITY ---
+
+majority: "majority\n(min_pass = 2)" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 8
+  }
+
+  v1: "Verifier 1\nPASS" {
+    style: {
+      fill: "#7cad81"
+      font-color: "#141a14"
+      border-radius: 4
+    }
+  }
+  v2: "Verifier 2\nFAIL" {
+    style: {
+      fill: "#b7665f"
+      font-color: "#f5eceb"
+      border-radius: 4
+    }
+  }
+  v3: "Verifier 3\nPASS" {
+    style: {
+      fill: "#7cad81"
+      font-color: "#141a14"
+      border-radius: 4
+    }
+  }
+
+  result: "PASS\n2/3" {
+    style: {
+      fill: "#2d6a2d"
+      font-color: "#eaf0eb"
+      border-radius: 8
+      font-size: 16
+      bold: true
+    }
+  }
+
+  v1 -> result
+  v2 -> result
+  v3 -> result
+}
+
+# --- Strategy: ANY ---
+
+any: "any\n(min_pass = 1)" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 8
+  }
+
+  v1: "Verifier 1\nFAIL" {
+    style: {
+      fill: "#b7665f"
+      font-color: "#f5eceb"
+      border-radius: 4
+    }
+  }
+  v2: "Verifier 2\nFAIL" {
+    style: {
+      fill: "#b7665f"
+      font-color: "#f5eceb"
+      border-radius: 4
+    }
+  }
+  v3: "Verifier 3\nPASS" {
+    style: {
+      fill: "#7cad81"
+      font-color: "#141a14"
+      border-radius: 4
+    }
+  }
+
+  result: "PASS\n1/3" {
+    style: {
+      fill: "#2d6a2d"
+      font-color: "#eaf0eb"
+      border-radius: 8
+      font-size: 16
+      bold: true
+    }
+  }
+
+  v1 -> result
+  v2 -> result
+  v3 -> result
+}
+
+# --- Strategy: min_pass: 2 ---
+
+min_pass: "min_pass: 2\n(explicit)" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 8
+  }
+
+  v1: "Verifier 1\nPASS" {
+    style: {
+      fill: "#7cad81"
+      font-color: "#141a14"
+      border-radius: 4
+    }
+  }
+  v2: "Verifier 2\nFAIL" {
+    style: {
+      fill: "#b7665f"
+      font-color: "#f5eceb"
+      border-radius: 4
+    }
+  }
+  v3: "Verifier 3\nFAIL" {
+    style: {
+      fill: "#b7665f"
+      font-color: "#f5eceb"
+      border-radius: 4
+    }
+  }
+
+  result: "FAIL\n1/3 < 2" {
+    style: {
+      fill: "#8a3a3a"
+      font-color: "#f5eceb"
+      border-radius: 8
+      font-size: 16
+      bold: true
+    }
+  }
+
+  v1 -> result
+  v2 -> result
+  v3 -> result
+}

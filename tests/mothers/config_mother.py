@@ -26,6 +26,11 @@ class ConfigMother:
         prompt: Path | None = None,
         name: str | None = None,
         max_iterations: int | None = None,
+        verify: bool | None = None,
+        verification_backends: tuple[str, ...] | None = None,
+        verification_prompt: Path | None = None,
+        verification_consensus: str | None = None,
+        min_pass: int | None = None,
     ) -> PhaseConfig:
         """Create a PhaseConfig with Faker-generated defaults."""
         return PhaseConfig(
@@ -33,6 +38,11 @@ class ConfigMother:
             prompt=prompt or Path(f"/tmp/{_fake.file_name(extension='md')}"),
             name=name if name is not None else _fake.sentence(nb_words=3).rstrip("."),
             max_iterations=max_iterations,
+            verify=verify,
+            verification_backends=verification_backends,
+            verification_prompt=verification_prompt,
+            verification_consensus=verification_consensus,
+            min_pass=min_pass,
         )
 
     @staticmethod
@@ -58,6 +68,11 @@ class ConfigMother:
         state_dir: Path | None = None,
         logs_dir: Path | None = None,
         output_dir: Path | None = None,
+        verify_phases: bool = False,
+        verification_backends: tuple[str, ...] = (),
+        verification_consensus: str = "all",
+        on_verification_failure: str = "retry",
+        max_verification_retries: int = 2,
     ) -> OrchestratorConfig:
         """Create an OrchestratorConfig with Faker-generated path defaults."""
         uid = _fake.uuid4()[:8]
@@ -82,6 +97,11 @@ class ConfigMother:
             state_dir=state_dir or Path(f"/tmp/test-state-{uid}"),
             logs_dir=logs_dir or Path(f"/tmp/test-logs-{uid}"),
             output_dir=output_dir or Path(f"/tmp/test-output-{uid}"),
+            verify_phases=verify_phases,
+            verification_backends=verification_backends,
+            verification_consensus=verification_consensus,
+            on_verification_failure=on_verification_failure,
+            max_verification_retries=max_verification_retries,
         )
 
     @staticmethod
