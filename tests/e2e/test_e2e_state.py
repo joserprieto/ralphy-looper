@@ -1,4 +1,5 @@
 """E2E tests — State persistence scenarios."""
+
 from __future__ import annotations
 
 import json

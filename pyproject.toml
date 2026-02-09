@@ -2,12 +2,7 @@
 name = "ralph-orchestrator"
 version = "0.4.0"
 description = "AI coding assistant loop orchestrator"
-authors = [
-  "Jose R. Prieto <hi@joserprieto.es>",
-  "Claude (Anthropic) <noreply@anthropic.com>",
-  "Gemini (Google) <noreply@google.com>",
-  "Codex (OpenAI) <noreply@openai.com>",
-]
+authors = ["Jose R. Prieto <hi@joserprieto.es>"]
 license = "MIT"
 readme = "README.md"
 packages = [{ include = "ralph" }]
@@ -33,7 +28,7 @@ rich = "^13.0"
 pytest = "^8.0"
 pytest-cov = "^4.0"
 mypy = "^1.0"
-ruff = "^0.1"
+ruff = "^0.15"
 types-PyYAML = "^6.0"
 pytest-asyncio = "^0.24"
 pre-commit = "^3.0"

@@ -7,10 +7,11 @@ automated through the Makefile and `commit-and-tag-version`.
 
 Before starting a release, verify the following:
 
-1. **Clean working tree** -- No uncommitted changes (`git status` is clean).
-2. **All tests passing** -- Run `make qa` to confirm lint, typecheck, and tests pass.
-3. **On the correct branch** -- Releases are cut from `main`.
-4. **Up to date with remote** -- Run `git pull --rebase` to sync with origin.
+1. **Node.js 18+** -- Required for `npx commit-and-tag-version`. Run `npm install` to install dependencies.
+2. **Clean working tree** -- No uncommitted changes (`git status` is clean).
+3. **All tests passing** -- Run `make qa` to confirm lint, typecheck, and tests pass.
+4. **On the correct branch** -- Releases are cut from `main`.
+5. **Up to date with remote** -- Run `git pull --rebase` to sync with origin.
 
 ```bash
 # Verify prerequisites

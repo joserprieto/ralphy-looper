@@ -547,7 +547,7 @@ Or programmatically, using the `FileStateManager.reset()` method:
 
 ```python
 from pathlib import Path
-from ralph.app.state import FileStateManager
+from ralph.adapters.state import FileStateManager
 
 state_manager = FileStateManager(Path("state"))
 state_manager.reset()  # Resets phase_index to 0 and iteration to 1

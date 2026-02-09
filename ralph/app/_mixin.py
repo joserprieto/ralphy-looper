@@ -79,6 +79,6 @@ Command:     {command_str}
 ================================================================================
 Exit Code:   {exit_code}
 Duration:    {duration:.1f}s
-Signals:     {', '.join(signals) if signals else 'None'}
+Signals:     {", ".join(signals) if signals else "None"}
 ================================================================================
 """

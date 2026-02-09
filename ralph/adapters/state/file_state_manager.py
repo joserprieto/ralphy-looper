@@ -8,6 +8,7 @@ State is persisted atomically to ensure recoverability.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from ralph.ports.state import LoopState
@@ -105,4 +106,4 @@ class FileStateManager:
         """Write content atomically using temp file + rename."""
         tmp = path.with_suffix(".tmp")
         tmp.write_text(content + "\n")
-        tmp.rename(path)  # Atomic on POSIX
+        os.replace(tmp, path)  # Atomic on all platforms

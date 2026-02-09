@@ -20,8 +20,8 @@ from rich.console import Console
 from ralph import __version__
 from ralph.adapters.backends import get_backend
 from ralph.adapters.config import YamlConfigLoader
+from ralph.adapters.state import FileStateManager
 from ralph.app.orchestrator import Orchestrator
-from ralph.app.state import FileStateManager
 from ralph.ports.config import ConfigError, OrchestratorConfig
 from ralph.ports.status import LoopPhaseState, LoopStatus
 
@@ -331,9 +331,7 @@ def _run_orchestrator(config: OrchestratorConfig) -> int:
 
     def on_status(status: LoopStatus) -> None:
         if status.state == LoopPhaseState.EXECUTING:
-            console.print(
-                f"\n[bold yellow]>>> Iteration {status.iteration} " f"[{status.phase}][/]"
-            )
+            console.print(f"\n[bold yellow]>>> Iteration {status.iteration} [{status.phase}][/]")
         elif status.state == LoopPhaseState.COMPLETED:
             console.print(f"[bold green]Completed: {status.phase}[/]")
         elif status.state == LoopPhaseState.ERROR:

@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Release tooling for ralph-orchestrator",
+  "devDependencies": {
+    "commit-and-tag-version": "^12.5.0"
+  }
+}

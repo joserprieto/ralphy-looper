@@ -52,7 +52,7 @@ class BaseBackend(_BackendMixin):
                 await self._graceful_kill(process)
             return ("[Ralph] Cancelled", -3)
 
-        except asyncio.TimeoutError:
+        except TimeoutError:
             if process is not None:
                 await self._graceful_kill(process)
             return (f"[Ralph] Timeout after {timeout}s", -1)
@@ -66,7 +66,7 @@ class BaseBackend(_BackendMixin):
         try:
             process.terminate()
             await asyncio.wait_for(process.wait(), timeout=5.0)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             process.kill()
             await process.wait()
         except ProcessLookupError:

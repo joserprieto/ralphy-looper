@@ -7,13 +7,14 @@ All tests are async since Orchestrator.run() is async.
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import pytest
 
 from ralph.app.orchestrator import Orchestrator
 from ralph.ports.status import LoopPhaseState, LoopStatus
-from tests.mothers.backend_mother import BackendMother
+from tests.mothers.backend_mother import BackendMother, FakeBackend
 from tests.mothers.config_mother import ConfigMother
 from tests.mothers.state_mother import StateMother
 
@@ -380,3 +381,59 @@ class TestOrchestratorHealthCheck:
         assert len(log_files) >= 1
         content = log_files[0].read_text()
         assert "+00:00" in content
+
+    async def test_health_check_triggers_exit_code_5(
+        self, tmp_path: Path, prompt_file: Path
+    ) -> None:
+        """Health check aborts with exit code 5 when backend hangs (no heartbeat)."""
+
+        class HangingBackend(FakeBackend):
+            """Backend that never returns — simulates a hung process."""
+
+            async def execute(self, prompt_file: Path, timeout: int) -> tuple[str, int]:
+                self._call_count += 1
+                await asyncio.sleep(999)
+                return ("", 0)  # pragma: no cover
+
+        backend = HangingBackend(name="hanging")
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file, max_iterations=10),),
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+            health_check_interval_seconds=1,
+            health_timeout_multiplier=1.0,
+            backend_timeout_seconds=1,
+            iteration_delay_seconds=0,
+        )
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+        )
+        exit_code = await orch.run()
+        assert exit_code == 5
+
+    async def test_health_check_does_not_trigger_when_healthy(
+        self, tmp_path: Path, prompt_file: Path
+    ) -> None:
+        """Health check does not abort when backend responds promptly."""
+        backend = BackendMother.fake(output="LOOP_COMPLETE")
+        config = ConfigMother.config(
+            phases=(ConfigMother.phase(prompt=prompt_file),),
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+            health_check_interval_seconds=1,
+            health_timeout_multiplier=2.0,
+            backend_timeout_seconds=10,
+        )
+        state_mgr = StateMother.fake_manager()
+
+        orch = Orchestrator(
+            config=config,
+            backend=backend,
+            state_manager=state_mgr,
+        )
+        exit_code = await orch.run()
+        assert exit_code == 0

@@ -115,6 +115,14 @@ check/deps: ## Check Makefile dependencies (python, poetry)
 		MISSING=$$((MISSING + 1)); \
 	fi; \
 	\
+	if command -v npx >/dev/null 2>&1; then \
+		NPX_VER=$$(npx --version 2>/dev/null); \
+		echo "$(GREEN)$(CHECK)$(RESET) npx ($$NPX_VER)"; \
+	else \
+		echo "$(YELLOW)$(WARN)$(RESET) npx not found (optional, needed for releases)"; \
+		echo "  $(YELLOW)→$(RESET) Install Node.js: https://nodejs.org/"; \
+	fi; \
+	\
 	echo ""; \
 	if [ $$MISSING -eq 0 ]; then \
 		echo "$(GREEN)$(CHECK)$(RESET) All Makefile dependencies satisfied"; \

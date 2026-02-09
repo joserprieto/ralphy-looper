@@ -1,4 +1,5 @@
 """E2E tests — Signal detection scenarios."""
+
 from __future__ import annotations
 
 from pathlib import Path

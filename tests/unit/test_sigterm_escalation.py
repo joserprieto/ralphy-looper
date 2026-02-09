@@ -7,7 +7,6 @@ sends SIGTERM first, waits, then SIGKILL if the process doesn't exit.
 
 from __future__ import annotations
 
-import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -46,7 +45,7 @@ class TestSigtermEscalation:
                 call_count += 1
                 if call_count == 1:
                     # First call: communicate times out
-                    raise asyncio.TimeoutError
+                    raise TimeoutError
                 # Second call: graceful wait succeeds
                 return await mock_process.wait()
 
@@ -77,7 +76,7 @@ class TestSigtermEscalation:
         ):
             # Both wait_for calls timeout
             async def mock_wait_for(coro: object, *, timeout: float) -> object:
-                raise asyncio.TimeoutError
+                raise TimeoutError
 
             with patch(
                 "ralph.adapters.backends.base.asyncio.wait_for",

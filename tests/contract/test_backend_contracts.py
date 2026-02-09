@@ -12,7 +12,7 @@ from ralph.adapters.backends.claude import ClaudeBackend
 from ralph.adapters.backends.codex import CodexBackend
 from ralph.adapters.backends.gemini import GeminiBackend
 from ralph.adapters.config.yaml_loader import YamlConfigLoader
-from ralph.app.state import FileStateManager
+from ralph.adapters.state import FileStateManager
 
 
 class TestBackendContracts:

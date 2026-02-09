@@ -1,26 +1,26 @@
 """
-Tests for import backward compatibility.
+Tests for import locations.
 
-Ensures that FileStateManager can be imported from both
-the new canonical location and the legacy location.
+Ensures that FileStateManager can be imported from the canonical
+adapter location and from the top-level ralph package.
 """
 
 from __future__ import annotations
 
 
-class TestImportCompat:
-    def test_file_state_manager_importable_from_adapters_state(self) -> None:
+class TestImportLocations:
+    def test_filestate_importable_from_adapters(self) -> None:
         from ralph.adapters.state import FileStateManager
 
         assert FileStateManager is not None
 
-    def test_file_state_manager_importable_from_app_state(self) -> None:
-        from ralph.app.state import FileStateManager
+    def test_filestate_importable_from_ralph(self) -> None:
+        from ralph import FileStateManager
 
         assert FileStateManager is not None
 
     def test_both_imports_are_same_class(self) -> None:
+        from ralph import FileStateManager as TopFSM
         from ralph.adapters.state import FileStateManager as AdapterFSM
-        from ralph.app.state import FileStateManager as AppFSM
 
-        assert AdapterFSM is AppFSM
+        assert AdapterFSM is TopFSM

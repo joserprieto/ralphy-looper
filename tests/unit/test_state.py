@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ralph.app.state import FileStateManager
+from ralph.adapters.state import FileStateManager
 from ralph.ports.state import LoopState
 
 
@@ -166,3 +166,16 @@ class TestFileStateManager:
 
         tmp_files = list(tmp_state_dir.glob("*.tmp"))
         assert len(tmp_files) == 0
+
+    def test_atomic_write_uses_os_replace(self, tmp_state_dir: Path, monkeypatch: object) -> None:
+        """_atomic_write must use os.replace (cross-platform) instead of Path.rename."""
+        import os
+        from unittest.mock import MagicMock
+
+        mock_replace = MagicMock(side_effect=os.replace)
+        monkeypatch.setattr(os, "replace", mock_replace)  # type: ignore[attr-defined]
+
+        manager = FileStateManager(tmp_state_dir)
+        manager.save(LoopState(phase_index=1, iteration=2))
+
+        mock_replace.assert_called_once()

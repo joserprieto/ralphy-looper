@@ -123,7 +123,6 @@ make qa               # Run all quality checks (lint + typecheck + test)
 make qa/pre-push      # Full CI pipeline locally
 make test             # Run all tests
 make test/unit        # Unit tests only
-make test/async       # Async tests only
 make test/contract    # Contract tests
 make test/smoke       # Smoke tests
 make test/cov         # Tests with coverage
@@ -139,6 +138,10 @@ Contributions welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before sub
 ## License
 
 MIT License - see [LICENSE](LICENSE) for details.
+
+## Acknowledgments
+
+Built with the assistance of Claude (Anthropic), Gemini (Google), and Codex (OpenAI).
 
 ## Credits
 

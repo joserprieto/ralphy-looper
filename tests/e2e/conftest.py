@@ -1,4 +1,5 @@
 """E2E test fixtures."""
+
 from __future__ import annotations
 
 import subprocess
@@ -62,9 +63,9 @@ backend:
   flags: []
 
 paths:
-  state_dir: "{project_dir / 'state'}"
-  logs_dir: "{project_dir / 'logs'}"
-  output_dir: "{project_dir / 'output'}"
+  state_dir: "{project_dir / "state"}"
+  logs_dir: "{project_dir / "logs"}"
+  output_dir: "{project_dir / "output"}"
 
 phases:
 {phases}

@@ -2,6 +2,12 @@
 
 Thank you for your interest in contributing! This guide will help you get started.
 
+## Prerequisites
+
+- **Python 3.11+** — Runtime and development
+- **Poetry** — Dependency management (`pip install poetry`)
+- **Node.js 18+** — Required for releases (`npx commit-and-tag-version`). Optional for development.
+
 ## Development Setup
 
 ```bash
@@ -9,6 +15,9 @@ Thank you for your interest in contributing! This guide will help you get starte
 git clone https://github.com/joserprieto/ralph-orchestrator.git
 cd ralph-orchestrator
 poetry install
+
+# Install Node.js dependencies (for releases)
+npm install
 
 # Install Git hooks (required)
 make hooks/install
@@ -83,7 +92,6 @@ test(backend): add contract tests for async backends
 make test            # All tests
 make test/unit       # Unit tests only
 make test/integration # Integration tests only
-make test/async      # Async tests only
 make test/contract   # Contract tests
 make test/smoke      # Smoke tests
 make test/cov        # Tests with coverage
