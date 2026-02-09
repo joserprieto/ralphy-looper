@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "ralph-orchestrator"
-version = "0.4.1"
+version = "0.4.2"
 description = "AI coding assistant loop orchestrator"
 authors = ["Jose R. Prieto <hi@joserprieto.es>"]
 license = "MIT"
