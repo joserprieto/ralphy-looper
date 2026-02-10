@@ -4,6 +4,29 @@ All notable changes to **ralphy-looper** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.7.2](https://github.com/joserprieto/ralphy-looper/compare/v0.7.1...v0.7.2) (2026-02-10)
+
+### Bug Fixes
+
+* **backend:** catch `ConnectionError` on `stdin.drain()` for fast-exiting subprocesses — fixes flaky
+  `test_phase_complete_advances_phase` on py3.11 CI ([bec1025](https://github.com/joserprieto/ralphy-looper/commit/bec1025))
+* **release:** Makefile release targets now use `poetry run git commit` instead of letting
+  `commit-and-tag-version` call `git commit` directly, which failed because pre-commit hooks
+  live in `.venv/bin/` ([21bce3b](https://github.com/joserprieto/ralphy-looper/commit/21bce3b))
+
+### Dependencies
+
+* **rich** 13.9.4 → 14.3.2
+* **pytest-asyncio** 0.24.0 → 1.3.0
+* **pre-commit** 3.8.0 → 4.5.1
+* **deptry** 0.22.0 → 0.24.0
+* **typer** 0.21.1 → 0.21.2
+* **actions/cache** v4 → v5
+* **actions/checkout** v4 → v6
+* **actions/upload-artifact** v4 → v6
+* **actions/setup-python** v5 → v6
+* **markdownlint-cli2-action** v19 → v22
+
 ## [0.7.1](https://github.com/joserprieto/ralphy-looper/compare/v0.7.0...v0.7.1) (2026-02-10)
 
 ## [0.7.0](https://github.com/joserprieto/ralphy-looper/compare/v0.6.0...v0.7.0) (2026-02-10)
