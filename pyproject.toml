@@ -34,7 +34,7 @@ pytest-asyncio = "^0.24"
 pre-commit = "^3.0"
 faker = "^40.4.0"
 gitlint-core = "^0.19"
-deptry = "^0.22"
+deptry = "^0.24"
 
 [tool.poetry.scripts]
 ralph = "ralph.adapters.cli.typer_app:app"
