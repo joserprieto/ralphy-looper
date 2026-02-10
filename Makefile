@@ -12,7 +12,7 @@ SHELL := /bin/bash
 
 # Project metadata
 PROJECT_NAME := Ralph Orchestrator
-VERSION := 0.6.0
+VERSION := 0.7.0
 
 # Tool configuration
 POETRY ?= poetry
