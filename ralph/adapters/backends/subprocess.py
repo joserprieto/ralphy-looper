@@ -101,10 +101,13 @@ class SubprocessBackend:
             )
 
             if stdin_input and process.stdin is not None:
-                process.stdin.write(stdin_input)
-                await process.stdin.drain()
-                process.stdin.close()
-                await process.stdin.wait_closed()
+                try:
+                    process.stdin.write(stdin_input)
+                    await process.stdin.drain()
+                except ConnectionError:
+                    pass  # subprocess exited before consuming all stdin
+                with contextlib.suppress(OSError):
+                    process.stdin.close()
 
             stdout_chunks: list[str] = []
             processor = self._line_processor
