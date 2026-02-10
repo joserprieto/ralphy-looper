@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "ralphy-looper"
-version = "0.7.0"
+version = "0.7.1"
 description = "AI coding assistant loop orchestrator"
 authors = ["Jose R. Prieto <hi@joserprieto.es>"]
 license = "MIT"

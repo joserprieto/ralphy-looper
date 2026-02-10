@@ -4,6 +4,8 @@ All notable changes to **ralphy-looper** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.7.1](https://github.com/joserprieto/ralphy-looper/compare/v0.7.0...v0.7.1) (2026-02-10)
+
 ## [0.7.0](https://github.com/joserprieto/ralphy-looper/compare/v0.6.0...v0.7.0) (2026-02-10)
 
 ### Features

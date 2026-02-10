@@ -12,7 +12,7 @@ SHELL := /bin/bash
 
 # Project metadata
 PROJECT_NAME := Ralphy Looper
-VERSION := 0.7.0
+VERSION := 0.7.1
 
 # Tool configuration
 POETRY ?= poetry
