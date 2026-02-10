@@ -66,16 +66,27 @@ make release/major
 
 ### 3. What Happens During a Release
 
-The release command performs these steps automatically:
+The release command performs these steps in two phases:
+
+**Phase 1 -- `npx commit-and-tag-version --skip.commit --skip.tag`:**
 
 1. **Version bump** -- Updates the version in:
     - `.semver`
     - `pyproject.toml` (`tool.poetry.version`)
     - `ralph/__init__.py` (`__version__`)
+    - `Makefile` (`VERSION`)
 2. **CHANGELOG update** -- Prepends a new version section to `CHANGELOG.md` with entries parsed from Conventional
    Commits since the last tag.
-3. **Git commit** -- Creates a commit with message `chore(release): <version>`.
-4. **Git tag** -- Creates an annotated tag `v<version>` (e.g., `v0.4.0`).
+
+**Phase 2 -- `poetry run git commit` + `git tag` (Makefile):**
+
+1. **Git commit** -- Stages the bumped files and creates a commit with message `chore(release): <version>`.
+   Uses `poetry run git commit` so that pre-commit hooks (which live in `.venv/bin/`) resolve correctly.
+2. **Git tag** -- Creates an annotated tag `v<version>` (e.g., `v0.4.0`).
+
+> **Why two phases?** `commit-and-tag-version` (Node.js) runs `git commit` via `child_process`, which does not
+> have `.venv/bin` in `PATH`. This causes pre-commit hooks to fail with `pre-commit: not found`. By skipping
+> the commit/tag in npx and handling them in Make via `poetry run`, hooks execute correctly.
 
 ### 4. Post-Release
 
@@ -168,7 +179,7 @@ gh release create v0.3.1 --generate-notes
 
 ### Release failed midway
 
-If the release command fails after modifying files but before committing:
+If the release command fails after bumping files but before committing:
 
 ```bash
 # Check what was modified
@@ -176,11 +187,17 @@ git status
 git diff
 
 # Reset to the state before the release
-git checkout -- .semver pyproject.toml ralph/__init__.py CHANGELOG.md
+git checkout -- .semver pyproject.toml ralph/__init__.py Makefile CHANGELOG.md
 
 # Fix the issue and retry
 make release/<type>
 ```
+
+### Pre-commit hook fails during release
+
+This should not happen with the current Makefile setup (which uses `poetry run git commit`).
+If it does, verify that `poetry run pre-commit --version` works. If the virtualenv is corrupted,
+run `make install` and retry.
 
 ### Wrong version bumped
 

@@ -275,11 +275,28 @@ qa/pre-push: lint typecheck test ## Full CI pipeline locally (pre-push)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # Release
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#
+# commit-and-tag-version (npx) runs git commit via Node.js child_process, which
+# does not have .venv/bin in PATH — so pre-commit hooks fail with "not found".
+# Fix: let npx bump files + changelog only (--skip.commit --skip.tag), then
+# we commit and tag via `poetry run git commit` so hooks resolve correctly.
+
+# Files modified by commit-and-tag-version during a release
+RELEASE_FILES := CHANGELOG.md .semver pyproject.toml ralph/__init__.py Makefile
+
+# Internal: create the release commit and annotated tag via poetry run
+define _release_commit
+	@NEW_VERSION=$$(cat .semver) && \
+		git add $(RELEASE_FILES) && \
+		$(POETRY) run git commit -m "chore(release): $$NEW_VERSION" && \
+		git tag -a "v$$NEW_VERSION" -m "chore(release): $$NEW_VERSION"
+endef
 
 .PHONY: release
 release: qa ## Create a release (auto-detect bump type from commits)
 	$(call print_header,Creating Release)
-	@npx commit-and-tag-version
+	@npx commit-and-tag-version --skip.commit --skip.tag
+	$(call _release_commit)
 	$(call print_success,Release created)
 
 .PHONY: release/dry-run
@@ -290,19 +307,22 @@ release/dry-run: ## Preview release without making changes
 .PHONY: release/patch
 release/patch: qa ## Create patch release (0.3.0 -> 0.3.1)
 	$(call print_header,Creating Patch Release)
-	@npx commit-and-tag-version --release-as patch
+	@npx commit-and-tag-version --release-as patch --skip.commit --skip.tag
+	$(call _release_commit)
 	$(call print_success,Patch release created)
 
 .PHONY: release/minor
 release/minor: qa ## Create minor release (0.3.0 -> 0.4.0)
 	$(call print_header,Creating Minor Release)
-	@npx commit-and-tag-version --release-as minor
+	@npx commit-and-tag-version --release-as minor --skip.commit --skip.tag
+	$(call _release_commit)
 	$(call print_success,Minor release created)
 
 .PHONY: release/major
 release/major: qa ## Create major release (0.3.0 -> 1.0.0)
 	$(call print_header,Creating Major Release)
-	@npx commit-and-tag-version --release-as major
+	@npx commit-and-tag-version --release-as major --skip.commit --skip.tag
+	$(call _release_commit)
 	$(call print_success,Major release created)
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

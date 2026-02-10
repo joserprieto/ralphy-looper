@@ -8,7 +8,7 @@
 
 **Run AI coding assistants in automated loops with crash recovery, health monitoring, and multi-phase orchestration.**
 
-> *"Me fail English? That's unpossible!"* — Ralph Wiggum
+> *"I choo-choo-choose you!"* — Ralph Wiggum
 
 **[Documentation](docs/usage.md)** | **[Architecture](docs/architecture/)** | **[Conventions](docs/conventions/)** | **[Roadmap](ROADMAP.md)** | **[Contributing](CONTRIBUTING.md)**
 
