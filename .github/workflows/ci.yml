@@ -75,7 +75,7 @@ jobs:
         run: poetry run ruff format --check ralph/ tests/
 
       - name: Run markdownlint
-        uses: DavidAnson/markdownlint-cli2-action@v19
+        uses: DavidAnson/markdownlint-cli2-action@v22
         with:
           globs: '**/*.md'
           fix: false
