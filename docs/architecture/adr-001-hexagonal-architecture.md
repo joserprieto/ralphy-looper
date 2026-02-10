@@ -74,7 +74,7 @@ Adapters are injected into the app layer via constructor injection in the CLI en
 
 ## References
 
-- [ralph/ports/__init__.py](../../ralph/ports/__init__.py) -- Port layer package exporting all contracts
+- [ralph/ports/**init**.py](../../ralph/ports/__init__.py) -- Port layer package exporting all contracts
 - [ralph/ports/backend.py](../../ralph/ports/backend.py) -- `BackendPort` protocol definition
 - [ralph/ports/config.py](../../ralph/ports/config.py) -- `ConfigPort` protocol and config dataclasses
 - [ralph/ports/state.py](../../ralph/ports/state.py) -- `StatePort` protocol and `LoopState` dataclass

@@ -1,0 +1,143 @@
+@startuml sequence-stream-json
+!theme plain
+title Ralph Orchestrator v0.7.0 — Execution Sequence Stream-JSON Mode (Strategy)
+
+skinparam {
+  BackgroundColor #fafcfa
+  DefaultFontName Inter
+  DefaultFontColor #141a14
+  DefaultFontSize 13
+  SequenceMessageFontName "JetBrains Mono"
+  SequenceMessageFontSize 11
+
+  ParticipantBorderColor #3d5a3d
+  ParticipantBackgroundColor #ebf0ec
+  ParticipantFontColor #141a14
+  ParticipantFontName "JetBrains Mono"
+
+  SequenceLifeLineBorderColor #b4c2b6
+  SequenceGroupBorderColor #2d6a2d
+  SequenceGroupBackgroundColor #eaf0eb
+  SequenceGroupHeaderFontColor #eaf0eb
+  SequenceDividerBackgroundColor #ebf0ec
+  SequenceDividerFontColor #141a14
+  SequenceBoxBorderColor #b4c2b6
+  SequenceBoxBackgroundColor #ebf0ec
+
+  ArrowColor #3d5a3d
+  NoteBorderColor #3a5a7a
+  NoteBackgroundColor #eaeff5
+  NoteFontColor #141a14
+}
+
+box "App Layer" #ebf0ec
+  participant "Orchestrator" as ORC #ebf0ec
+end box
+
+box "Composition Root" #ebf0ec
+  participant "get_backend()" as FAC #ebf0ec
+end box
+
+box "Adapters Layer" #eaf0eb
+  participant "SubprocessBackend" as SB #eaf0eb
+  participant "ClaudeStream\nProcessor" as CSP #eaf0eb
+  participant "CLI Process\n(stdout)" as PROC #ebf0ec
+end box
+
+== Initialization ==
+
+ORC -> FAC : get_backend("claude",\noutput_format="stream-json")
+
+FAC -> CSP ** : ClaudeStreamProcessor()
+
+FAC -> SB ** : SubprocessBackend(\n  name="claude",\n  command="claude",\n  flags=("-p", ...),\n  prompt_mode="file",\n  line_processor=**CSP**\n)
+
+FAC --> ORC : backend: BackendPort
+
+note over CSP
+  Strategy injected via DI.
+  Encapsulates all NDJSON
+  parsing and metadata.
+end note
+
+== Loop de ejecucion ==
+
+ORC -> SB : run(prompt_file, timeout)
+
+SB -> CSP : reset()
+note right of CSP #f0efe6
+  Clear accumulated state
+  before each run
+end note
+
+SB -> CSP : extra_flags()
+CSP --> SB : ("--output-format",\n"stream-json", "--verbose")
+
+SB -> PROC ** : create_subprocess(\n  "claude", "-p", ...,\n  "--output-format", "stream-json",\n  "--verbose", prompt_file)
+
+== NDJSON Event Stream ==
+
+group #eaf0eb SystemInitEvent
+  PROC --> SB : {"type":"system","subtype":"init","model":"claude-sonnet-4-5",...}
+  SB -> CSP : process_line(raw_line)
+  CSP -> CSP : parse_stream_line()
+  CSP -> CSP : record model,\ntools available
+  CSP --> SB : "" (skip display)
+end
+
+group #eaf0eb TextDeltaEvent [repeated per token]
+  PROC --> SB : {"type":"stream_event","event":{"delta":{"type":"text_delta","text":"Working..."}}}
+  SB -> CSP : process_line(raw_line)
+  CSP -> CSP : parse_stream_line()
+  CSP --> SB : "Working..."
+  SB -> SB : stdout_chunks.append("Working...")
+  SB --> ORC : on_output("Working...")
+end
+
+group #eaf0eb AssistantMessageEvent
+  PROC --> SB : {"type":"assistant","message":{"usage":{"input_tokens":1234,...},...}}
+  SB -> CSP : process_line(raw_line)
+  CSP -> CSP : parse_stream_line()
+  CSP -> CSP : accumulate tokens,\ntool uses
+  CSP --> SB : "" (skip display)
+end
+
+group #eaf0eb ResultEvent
+  PROC --> SB : {"type":"result","subtype":"success","cost_usd":0.05,...}
+  SB -> CSP : process_line(raw_line)
+  CSP -> CSP : parse_stream_line()
+  CSP -> CSP : build\nExecutionMetadata
+  CSP --> SB : "" (skip display)
+end
+
+SB -> PROC : wait()
+PROC --> SB : exit_code = 0
+
+SB --> ORC : (output, exit_code)
+
+note over SB
+  output contains only display text
+  ("Working...PHASE_COMPLETE"),
+  not raw NDJSON.
+  Signal detection works correctly.
+end note
+
+== Post-ejecucion: Metadata ==
+
+ORC -> SB : getattr("execution_metadata")
+SB -> CSP : execution_metadata
+CSP --> SB : ExecutionMetadata(\n  model="claude-sonnet-4-5",\n  input_tokens=1234,\n  output_tokens=567,\n  cost_usd=0.05,\n  duration_api_ms=5200,\n  tool_uses=("Read","Edit")\n)
+SB --> ORC : ExecutionMetadata
+
+ORC -> ORC : format_log_content(\n  ...,\n  execution_metadata=metadata\n)
+
+note over ORC #f0efe6
+  Iteration log includes:
+  [EXECUTION METADATA]
+  Model: claude-sonnet-4-5
+  Tokens: 1234 in / 567 out
+  Cost: $0.05
+  ...
+end note
+
+@enduml

@@ -4,6 +4,7 @@
 
 - [Usage Guide](usage.md) — Installation, configuration, and running Ralph
 - [Phase Verification](verification.md) — Multi-agent verification for phase completion (v0.6.0)
+- [Stream-JSON Output](streaming.md) — Real-time structured streaming from Claude CLI (v0.7.0)
 
 ## Architecture
 

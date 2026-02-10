@@ -1,0 +1,209 @@
+@startuml hexagonal
+!theme plain
+title Ralph Orchestrator v0.7.0 — Hexagonal Architecture (Ports & Adapters)
+
+skinparam {
+  BackgroundColor #fafcfa
+  DefaultFontName Inter
+  DefaultFontColor #141a14
+  DefaultFontSize 13
+  ClassFontName "JetBrains Mono"
+  ClassFontSize 12
+
+  PackageBorderColor #b4c2b6
+  PackageBackgroundColor #ebf0ec
+  PackageFontColor #141a14
+  PackageFontSize 14
+  PackageFontStyle bold
+
+  InterfaceBorderColor #3a5a7a
+  InterfaceBackgroundColor #eaeff5
+  InterfaceHeaderBackgroundColor #3a5a7a
+  InterfaceFontColor #141a14
+  InterfaceHeaderFontColor #eaeff5
+
+  ArrowColor #3d5a3d
+  NoteBorderColor #3a5a7a
+  NoteBackgroundColor #eaeff5
+  NoteFontColor #141a14
+}
+
+skinparam class {
+  BackgroundColor<<app>> #ebf0ec
+  BorderColor<<app>> #3d5a3d
+  HeaderBackgroundColor<<app>> #3d5a3d
+  FontColor<<app>> #141a14
+  HeaderFontColor<<app>> #ebf0ec
+
+  BackgroundColor<<adapter>> #ebf0ec
+  BorderColor<<adapter>> #2d6a2d
+  HeaderBackgroundColor<<adapter>> #2d6a2d
+  FontColor<<adapter>> #141a14
+  HeaderFontColor<<adapter>> #eaf0eb
+
+  BackgroundColor<<value>> #eaeff5
+  BorderColor<<value>> #3a5a7a
+  HeaderBackgroundColor<<value>> #3a5a7a
+  FontColor<<value>> #141a14
+  HeaderFontColor<<value>> #eaeff5
+
+  BackgroundColor<<cli>> #f0efe6
+  BorderColor<<cli>> #8a7a2a
+  HeaderBackgroundColor<<cli>> #8a7a2a
+  FontColor<<cli>> #141a14
+  HeaderFontColor<<cli>> #f0efe6
+}
+
+' ============================================================
+'  APP LAYER (center of the hexagon)
+' ============================================================
+
+package "App (ralph/app/)" as app_layer {
+  class "Orchestrator" as ORC <<app>> {
+    run_loop()
+  }
+
+  class "_OrchestratorMixin" as MIX <<app>> {
+    _format_log_content()
+    _detect_signal()
+  }
+
+  ORC -[hidden]-> MIX
+}
+
+' ============================================================
+'  PORTS LAYER (contracts — the hexagon boundary)
+' ============================================================
+
+package "Ports (ralph/ports/)" as ports_layer {
+
+  interface "BackendPort" as BP <<Protocol>> {
+    name: str
+    build_command()
+    execute()
+  }
+
+  interface "ConfigPort" as CP <<Protocol>> {
+    load(): OrchestratorConfig
+  }
+
+  interface "StatePort" as SP <<Protocol>> {
+    read() / write()
+  }
+
+  interface "IterationLogPort" as LP <<Protocol>> {
+    log_iteration()
+  }
+
+  interface "VerificationPort" as VP <<Protocol>> {
+    verify(): list[VerificationResult]
+  }
+
+  class "ExecutionMetadata" as EM <<value>> {
+    model, tokens, cost
+    duration, tools
+  }
+
+  class "OrchestratorConfig" as OC <<value>> {
+    phases, backend, signals
+    output_format, ...
+  }
+}
+
+' ============================================================
+'  ADAPTERS LAYER (implementations — outside the hexagon)
+' ============================================================
+
+package "Adapters (ralph/adapters/)" as adapters_layer {
+
+  class "SubprocessBackend" as SB <<adapter>> {
+    name, command, flags
+    line_processor (Strategy)
+  }
+
+  class "ClaudeStreamProcessor" as CSP <<adapter>> {
+    process_line()
+    extra_flags()
+    execution_metadata
+  }
+
+  class "YamlConfigLoader" as YCL <<adapter>> {
+    load()
+  }
+
+  class "FileStateManager" as FSM <<adapter>> {
+    read() / write()
+  }
+
+  class "FileIterationLogger" as FIL <<adapter>> {
+    log_iteration()
+  }
+
+  class "BackendVerifier" as BV <<adapter>> {
+    verify()
+  }
+}
+
+' ============================================================
+'  COMPOSITION ROOT (outside everything)
+' ============================================================
+
+package "Composition Root" as comp_root {
+  class "CLI (Typer)" as CLI <<cli>> {
+    wires dependencies
+    injects into Orchestrator
+  }
+
+  class "get_backend()" as FAC <<cli>> {
+    name -> config
+    format -> processor
+  }
+}
+
+' ============================================================
+'  DEPENDENCY DIRECTION: always inward toward ports
+' ============================================================
+
+' App -> Ports (app depends on contracts)
+ORC --> BP : depends on
+ORC --> CP
+ORC --> SP
+ORC --> LP
+ORC --> VP
+
+' Adapters -> Ports (adapters satisfy contracts)
+SB ..|> BP : satisfies\n(structural)
+YCL ..|> CP : satisfies
+FSM ..|> SP : satisfies
+FIL ..|> LP : satisfies
+BV ..|> VP : satisfies
+
+' Strategy composition (within adapters)
+SB o--> CSP : line_processor\n(optional DI)
+CSP ..> EM : produces
+
+' Composition root wires everything
+CLI ..> FAC : uses
+FAC ..> SB : creates
+CLI ..> ORC : creates &\ninjects deps
+
+note as N1
+  **Dependency Rule**
+  All arrows point inward:
+  Adapters -> Ports <- App
+  ——
+  The App layer NEVER imports
+  from Adapters. The Composition
+  Root is the only place that
+  knows concrete types.
+end note
+
+legend right
+  | Color | Meaning |
+  | <back:#3d5a3d><color:#ebf0ec> Sage </color></back> | App layer |
+  | <back:#3a5a7a><color:#eaeff5> Slate </color></back> | Ports (contracts + domain values) |
+  | <back:#2d6a2d><color:#eaf0eb> Fern </color></back> | Adapters (implementations) |
+  | <back:#8a7a2a><color:#f0efe6> Honey </color></back> | Composition Root |
+endlegend
+
+@enduml

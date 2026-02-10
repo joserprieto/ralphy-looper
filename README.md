@@ -9,13 +9,13 @@
 
 Ralph solves the problem of manually babysitting AI coding sessions. Instead of watching Claude, Gemini, or Codex work and restarting them when they stall, Ralph runs them in a loop — detecting completion signals, handling errors with exponential backoff, and persisting state so you can resume after interruptions.
 
-### Who is this for?
+## Who is this for?
 
 - Developers using the [Ralph Wiggum technique](https://ghuntley.com/ralph/) for AI-assisted coding
 - Teams running long-running AI coding sessions that need supervision
 - Anyone who wants to automate multi-phase AI workflows with different prompts
 
-### Quick example
+## Quick example
 
 ```bash
 # Scaffold a project

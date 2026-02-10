@@ -285,3 +285,27 @@ phases:
         assert config.max_consecutive_errors == 3
         assert config.health_check_interval_seconds == 30
         assert config.health_timeout_multiplier == 2.0
+
+    def test_prompt_mode_defaults_to_none(self, tmp_path: Path) -> None:
+        """prompt_mode defaults to None so get_backend uses per-backend default."""
+        config_file = tmp_path / "ralph.yaml"
+        prompt_file = tmp_path / "prompt.md"
+        prompt_file.write_text("# Prompt")
+
+        config_file.write_text(
+            f"""
+version: "1.0.0"
+
+backend:
+  name: "claude"
+
+phases:
+  - id: "main"
+    prompt: "{prompt_file}"
+"""
+        )
+
+        loader = YamlConfigLoader()
+        config = loader.load(config_file)
+
+        assert config.backend_prompt_mode is None

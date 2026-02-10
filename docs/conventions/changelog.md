@@ -176,7 +176,7 @@ Sometimes changes do not map cleanly to a commit (e.g., summarizing a large refa
 * **backend:** fix timeout not being respected on macOS
 ```
 
-4. When the next release runs, `commit-and-tag-version` merges the `[Unreleased]` section into the new version heading.
+1. When the next release runs, `commit-and-tag-version` merges the `[Unreleased]` section into the new version heading.
 
 ## Rules
 

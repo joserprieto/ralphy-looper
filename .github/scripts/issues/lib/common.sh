@@ -65,11 +65,14 @@ log_warn() {
 # Label Constants
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-# Standard labels applied to CI failure issues
+# Standard labels applied to CI failure issues (used by scripts that source this file)
+# shellcheck disable=SC2034
 readonly LABEL_CI_FAILURE="ci-failure"
+# shellcheck disable=SC2034
 readonly LABEL_AUTOMATED="automated"
 
-# Repository information
+# Repository information (used by scripts that source this file)
+# shellcheck disable=SC2034
 readonly REPO="joserprieto/ralph-orchestrator"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

@@ -26,6 +26,7 @@ Replace `process.communicate()` with an **async pipe tee** pattern:
 5. When stdin is needed (e.g., Gemini's stdin mode), the data is written and the pipe closed **before** reading stdout.
 
 The callback flows from the CLI layer through the Orchestrator to the backend:
+
 - CLI creates `_on_output(line)` that calls `console.print(line, end="", ...)`.
 - Orchestrator stores it as `self._on_output` and passes it to `backend.execute(on_output=self._on_output)`.
 - A `--quiet` / `-q` flag suppresses streaming by passing `on_output=None`.

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from ralph.ports.config import OrchestratorConfig
+    from ralph.ports.execution import ExecutionMetadata
 
 _SIGNAL_LOOP: str = "LOOP_COMPLETE"
 _SIGNAL_PHASE: str = "PHASE_COMPLETE"
@@ -64,6 +65,7 @@ class _OrchestratorMixin:
         exit_code: int,
         duration: float,
         signals: list[str],
+        execution_metadata: ExecutionMetadata | None = None,
     ) -> str:
         """Build structured log file content (delegates to standalone function)."""
         from ralph.ports.logging import format_log_content
@@ -79,4 +81,5 @@ class _OrchestratorMixin:
             exit_code=exit_code,
             duration=duration,
             signals=signals,
+            execution_metadata=execution_metadata,
         )

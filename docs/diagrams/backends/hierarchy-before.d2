@@ -1,0 +1,180 @@
+# Backend Hierarchy — Before (v0.6.0–v0.7.0)
+# Ralph Orchestrator
+#
+# Palette: JRP DS (Sage, Moss, Clay, Slate)
+# Deprecated elements use Clay (#8a3a3a) + stroke-dash
+
+direction: down
+
+title: "Ralph Orchestrator v0.7.0 — Backend Hierarchy Before" {
+  style: {
+    font-size: 20
+    font-color: "#141a14"
+    bold: true
+  }
+}
+
+# --- Ports layer ---
+
+ports: "Ports (ralph/ports/)" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 8
+  }
+
+  backend_port: "BackendPort(Protocol)" {
+    style: {
+      fill: "#3a5a7a"
+      font-color: "#eaeff5"
+      border-radius: 4
+    }
+    "name: str"
+    "build_command()"
+    "execute()"
+  }
+
+  stream_events: "stream_events.py" {
+    style: {
+      fill: "#8a3a3a"
+      font-color: "#f5eceb"
+      border-radius: 4
+      stroke-dash: 5
+      stroke: "#8a3a3a"
+      stroke-width: 2
+    }
+    "StreamEvent"
+    "TextDeltaEvent"
+    "ExecutionMetadata"
+    "parse_stream_line()"
+  }
+}
+
+# --- Adapters layer ---
+
+adapters: "Adapters (ralph/adapters/backends/)" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 8
+  }
+
+  mixin: "_BackendMixin" {
+    style: {
+      fill: "#8a3a3a"
+      font-color: "#f5eceb"
+      border-radius: 4
+      stroke-dash: 5
+      stroke: "#8a3a3a"
+      stroke-width: 2
+    }
+    "_name, _default_command"
+    "_default_flags, _default_prompt_mode"
+    "build_command()"
+  }
+
+  base: "BaseBackend" {
+    style: {
+      fill: "#8a3a3a"
+      font-color: "#f5eceb"
+      border-radius: 4
+      stroke-dash: 5
+      stroke: "#8a3a3a"
+      stroke-width: 2
+    }
+    "execute()"
+    "_process_output_line()"
+    "_graceful_kill()"
+  }
+
+  claude: "ClaudeBackend" {
+    style: {
+      fill: "#8a3a3a"
+      font-color: "#f5eceb"
+      border-radius: 4
+      stroke-dash: 5
+      stroke: "#8a3a3a"
+      stroke-width: 2
+    }
+    "_name = 'claude'"
+    "build_command()  # override"
+    "_process_output_line()  # override"
+  }
+
+  gemini: "GeminiBackend" {
+    style: {
+      fill: "#8a3a3a"
+      font-color: "#f5eceb"
+      border-radius: 4
+      stroke-dash: 5
+      stroke: "#8a3a3a"
+      stroke-width: 2
+    }
+    "_name = 'gemini'"
+    "# zero overrides"
+  }
+
+  codex: "CodexBackend" {
+    style: {
+      fill: "#8a3a3a"
+      font-color: "#f5eceb"
+      border-radius: 4
+      stroke-dash: 5
+      stroke: "#8a3a3a"
+      stroke-width: 2
+    }
+    "_name = 'codex'"
+    "# zero overrides"
+  }
+
+  # Inheritance chain
+  mixin -> base: "inherits" {
+    style.stroke: "#8a3a3a"
+    style.stroke-dash: 3
+  }
+  base -> claude: "inherits" {
+    style.stroke: "#8a3a3a"
+    style.stroke-dash: 3
+  }
+  base -> gemini: "inherits" {
+    style.stroke: "#8a3a3a"
+    style.stroke-dash: 3
+  }
+  base -> codex: "inherits" {
+    style.stroke: "#8a3a3a"
+    style.stroke-dash: 3
+  }
+}
+
+# Port satisfaction
+adapters.claude -> ports.backend_port: "satisfies" {
+  style.stroke: "#3a5a7a"
+  style.stroke-dash: 5
+}
+adapters.gemini -> ports.backend_port: "satisfies" {
+  style.stroke: "#3a5a7a"
+  style.stroke-dash: 5
+}
+adapters.codex -> ports.backend_port: "satisfies" {
+  style.stroke: "#3a5a7a"
+  style.stroke-dash: 5
+}
+
+# Claude imports stream events from ports (wrong layer)
+adapters.claude -> ports.stream_events: "imports" {
+  style.stroke: "#8a3a3a"
+  style.stroke-dash: 5
+}
+
+# --- Legend ---
+
+legend: "Legend" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 4
+    font-size: 12
+  }
+  "Clay (#8a3a3a) = To be removed/refactored"
+  "Slate (#3a5a7a) = Contract (Port)"
+}

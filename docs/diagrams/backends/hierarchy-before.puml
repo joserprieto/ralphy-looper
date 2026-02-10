@@ -1,0 +1,116 @@
+@startuml backend-hierarchy-before
+!theme plain
+title Ralph Orchestrator v0.7.0 — Backend Hierarchy Before (ADR-018)
+
+skinparam {
+  BackgroundColor #fafcfa
+  DefaultFontName Inter
+  DefaultFontColor #141a14
+  DefaultFontSize 13
+  ClassFontName "JetBrains Mono"
+  ClassFontSize 12
+
+  PackageBorderColor #b4c2b6
+  PackageBackgroundColor #ebf0ec
+  PackageFontColor #141a14
+  PackageFontSize 14
+
+  ClassBorderColor #8a3a3a
+  ClassBackgroundColor #f5eceb
+  ClassHeaderBackgroundColor #8a3a3a
+  ClassFontColor #141a14
+  ClassHeaderFontColor #f5eceb
+
+  InterfaceBorderColor #3a5a7a
+  InterfaceBackgroundColor #eaeff5
+  InterfaceHeaderBackgroundColor #3a5a7a
+  InterfaceFontColor #141a14
+  InterfaceHeaderFontColor #eaeff5
+
+  ArrowColor #8a3a3a
+  NoteBorderColor #8a7a2a
+  NoteBackgroundColor #f0efe6
+  NoteFontColor #141a14
+}
+
+package "Ports (ralph/ports/)" as ports {
+  interface "BackendPort" as BP <<Protocol>> {
+    + name: str
+    + build_command(prompt_file): list[str]
+    + execute(prompt_file, timeout): tuple[str, int]
+  }
+
+  class "stream_events.py" as SE <<wrong layer>> {
+    + StreamEvent
+    + TextDeltaEvent
+    + ExecutionMetadata
+    + parse_stream_line()
+  }
+}
+
+package "Adapters (ralph/adapters/backends/)" as adapters {
+  class "_BackendMixin" as MX <<to remove>> {
+    - _name: str
+    - _default_command: str
+    - _default_flags: tuple
+    - _default_prompt_mode: str
+    + build_command()
+  }
+
+  class "BaseBackend" as BB <<to remove>> {
+    + execute()
+    + _process_output_line()
+    + _graceful_kill()
+  }
+
+  class "ClaudeBackend" as CB <<to remove>> {
+    - _name = "claude"
+    + build_command()  //override//
+    + _process_output_line()  //override//
+  }
+
+  class "GeminiBackend" as GB <<to remove>> {
+    - _name = "gemini"
+    .. zero overrides ..
+  }
+
+  class "CodexBackend" as XB <<to remove>> {
+    - _name = "codex"
+    .. zero overrides ..
+  }
+}
+
+MX <|-- BB : inherits
+BB <|-- CB : inherits
+BB <|-- GB : inherits
+BB <|-- XB : inherits
+
+CB ..|> BP : satisfies
+GB ..|> BP : satisfies
+XB ..|> BP : satisfies
+
+CB ..> SE : imports\n//cross-layer//
+
+note bottom of GB
+  GeminiBackend and CodexBackend
+  contain **zero behavioral overrides**.
+  They only set 4 class variables.
+  ——
+  They are configuration records
+  disguised as subclasses.
+end note
+
+note right of SE
+  Claude-specific NDJSON types
+  in the domain layer.
+  **Violates hexagonal boundary.**
+end note
+
+legend right
+  | Color | Meaning |
+  | <back:#8a3a3a><color:#f5eceb> Clay </color></back> | To be removed/refactored |
+  | <back:#3a5a7a><color:#eaeff5> Slate </color></back> | Contract (Port) |
+  | <back:#8a7a2a><color:#f0efe6> Honey </color></back> | Warning / Note |
+endlegend
+
+@enduml

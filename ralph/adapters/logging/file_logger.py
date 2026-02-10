@@ -10,9 +10,13 @@ from __future__ import annotations
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from ralph.ports.config import PhaseConfig
 from ralph.ports.logging import format_log_content
+
+if TYPE_CHECKING:
+    from ralph.ports.execution import ExecutionMetadata
 
 
 class FileIterationLogger:
@@ -39,6 +43,7 @@ class FileIterationLogger:
         exit_code: int,
         duration: float,
         signals: list[str],
+        execution_metadata: ExecutionMetadata | None = None,
     ) -> Path | None:
         """Write iteration log and return log file path."""
         self._logs_dir.mkdir(parents=True, exist_ok=True)
@@ -58,6 +63,7 @@ class FileIterationLogger:
             exit_code=exit_code,
             duration=duration,
             signals=signals,
+            execution_metadata=execution_metadata,
         )
 
         try:

@@ -74,6 +74,28 @@ jobs:
       - name: Run ruff format check
         run: poetry run ruff format --check ralph/ tests/
 
+      - name: Run markdownlint
+        uses: DavidAnson/markdownlint-cli2-action@v19
+        with:
+          globs: '**/*.md'
+          fix: false
+
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  # Shell Lint - Static analysis of shell scripts
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  shell-lint:
+    name: Shell Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run shellcheck
+        uses: ludeeus/action-shellcheck@2.0.0
+        with:
+          scandir: '.github/scripts'
+          additional_files: 'tests/e2e/mock_backends/*.sh'
+
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   # Typecheck - Static type analysis with mypy
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -165,7 +187,7 @@ jobs:
     name: CI Summary
     runs-on: ubuntu-latest
     if: always()
-    needs: [lint, typecheck, test]
+    needs: [lint, shell-lint, typecheck, test]
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -177,14 +199,17 @@ jobs:
         id: result
         env:
           LINT_RESULT: ${{ needs.lint.result }}
+          SHELL_LINT_RESULT: ${{ needs.shell-lint.result }}
           TYPECHECK_RESULT: ${{ needs.typecheck.result }}
           TEST_RESULT: ${{ needs.test.result }}
         run: |
           echo "lint=${LINT_RESULT}" >> "$GITHUB_OUTPUT"
+          echo "shell-lint=${SHELL_LINT_RESULT}" >> "$GITHUB_OUTPUT"
           echo "typecheck=${TYPECHECK_RESULT}" >> "$GITHUB_OUTPUT"
           echo "test=${TEST_RESULT}" >> "$GITHUB_OUTPUT"
 
           if [[ "${LINT_RESULT}" == "success" && \
+                "${SHELL_LINT_RESULT}" == "success" && \
                 "${TYPECHECK_RESULT}" == "success" && \
                 "${TEST_RESULT}" == "success" ]]; then
             echo "overall=success" >> "$GITHUB_OUTPUT"
@@ -195,6 +220,7 @@ jobs:
       - name: Print summary
         env:
           LINT_RESULT: ${{ needs.lint.result }}
+          SHELL_LINT_RESULT: ${{ needs.shell-lint.result }}
           TYPECHECK_RESULT: ${{ needs.typecheck.result }}
           TEST_RESULT: ${{ needs.test.result }}
           OVERALL_RESULT: ${{ steps.result.outputs.overall }}
@@ -204,6 +230,7 @@ jobs:
           echo "| Job | Status |" >> "$GITHUB_STEP_SUMMARY"
           echo "|-----|--------|" >> "$GITHUB_STEP_SUMMARY"
           echo "| Lint | \`${LINT_RESULT}\` |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Shell Lint | \`${SHELL_LINT_RESULT}\` |" >> "$GITHUB_STEP_SUMMARY"
           echo "| Type Check | \`${TYPECHECK_RESULT}\` |" >> "$GITHUB_STEP_SUMMARY"
           echo "| Test | \`${TEST_RESULT}\` |" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
@@ -234,6 +261,15 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: .github/scripts/ci/on-failure.sh "typecheck" "${RUN_URL}"
 
+      - name: Handle shell-lint failure
+        if: >-
+          github.ref == 'refs/heads/main' &&
+          needs.shell-lint.result == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .github/scripts/ci/on-failure.sh "shell-lint" "${RUN_URL}"
+
       - name: Handle test failure
         if: >-
           github.ref == 'refs/heads/main' &&
@@ -260,6 +296,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: .github/scripts/ci/on-success.sh "typecheck"
+
+      - name: Handle shell-lint success
+        if: >-
+          github.ref == 'refs/heads/main' &&
+          needs.shell-lint.result == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/ci/on-success.sh "shell-lint"
 
       - name: Handle test success
         if: >-

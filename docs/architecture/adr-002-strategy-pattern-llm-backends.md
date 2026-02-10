@@ -12,7 +12,7 @@ stdin). The differences are significant:
 
 | Backend | Command  | Default Flags                       | Prompt Mode             |
 |---------|----------|-------------------------------------|-------------------------|
-| Claude  | `claude` | `-p --dangerously-skip-permissions` | file (path as argument) |
+| Claude  | `claude` | `-p --dangerously-skip-permissions` | stdin (piped input)     |
 | Gemini  | `gemini` | `--yolo`                            | stdin (piped input)     |
 | Codex   | `codex`  | `--full-auto`                       | file (path as argument) |
 
@@ -86,7 +86,7 @@ backend is active.
 
 - [ralph/ports/backend.py](../../ralph/ports/backend.py) -- `BackendPort` protocol with `name`, `build_command()`, and
   `execute()` contract
-- [ralph/adapters/backends/__init__.py](../../ralph/adapters/backends/__init__.py) -- `REGISTRY` dict and
+- [ralph/adapters/backends/**init**.py](../../ralph/adapters/backends/__init__.py) -- `REGISTRY` dict and
   `get_backend()` factory function
 - [ralph/adapters/backends/base.py](../../ralph/adapters/backends/base.py) -- `BaseBackend` shared implementation with
   subprocess execution

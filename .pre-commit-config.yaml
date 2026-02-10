@@ -1,4 +1,7 @@
+default_stages: [pre-commit]
+
 repos:
+  # --- Generic file checks ---
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
@@ -9,14 +12,52 @@ repos:
       - id: check-toml
       - id: check-merge-conflict
 
+  # --- Python: lint + format ---
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.15.0
     hooks:
       - id: ruff
         args: [--fix]
       - id: ruff-format
-        args: [--check]
 
+  # --- Shell: lint + format ---
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.10.0.1
+    hooks:
+      - id: shellcheck
+
+  - repo: https://github.com/scop/pre-commit-shfmt
+    rev: v3.10.0-1
+    hooks:
+      - id: shfmt
+        args: [-i, '2', -ci, -bn]
+
+  # --- Markdown: lint ---
+  - repo: https://github.com/igorshubovych/markdownlint-cli
+    rev: v0.43.0
+    hooks:
+      - id: markdownlint
+        args: [--fix, --disable, MD013, MD033, MD040, MD041, --]
+        exclude: 'CHANGELOG\.md'
+
+  # --- Git: commit message ---
+  - repo: https://github.com/jorisroovers/gitlint
+    rev: v0.19.1
+    hooks:
+      - id: gitlint
+        stages: [commit-msg]
+
+  # --- Python: dependency check ---
+  - repo: local
+    hooks:
+      - id: deptry
+        name: deptry (dependency check)
+        entry: poetry run deptry .
+        language: system
+        always_run: true
+        pass_filenames: false
+
+  # --- Pre-push: full QA ---
   - repo: local
     hooks:
       - id: pre-push-qa

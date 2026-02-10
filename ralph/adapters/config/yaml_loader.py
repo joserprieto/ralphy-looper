@@ -40,9 +40,12 @@ _VALID_CONSENSUS = {"all", "majority", "any"}
 _VALID_FAILURE_ACTION = {"retry", "abort"}
 
 DEFAULT_BACKEND = {
-    "prompt_mode": "file",
+    "prompt_mode": None,  # None = use per-backend default from registry
     "timeout_seconds": 600,
+    "output_format": "text",
 }
+
+_VALID_OUTPUT_FORMAT = {"text", "stream-json"}
 
 DEFAULT_PATHS = {
     "state_dir": "state",
@@ -113,6 +116,7 @@ class YamlConfigLoader:
             backend_command=backend.get("command"),
             backend_flags=tuple(backend["flags"]) if "flags" in backend else None,
             backend_prompt_mode=backend["prompt_mode"],
+            backend_output_format=backend["output_format"],
             backend_timeout_seconds=backend["timeout_seconds"],
             max_consecutive_errors=orch["max_consecutive_errors"],
             health_check_interval_seconds=orch["health_check_interval_seconds"],
@@ -179,6 +183,12 @@ class YamlConfigLoader:
         backend = raw.get("backend", {})
         if not backend.get("name") and not backend.get("command"):
             errors.append("backend.name or backend.command is required")
+
+        output_format = backend.get("output_format")
+        if output_format is not None and output_format not in _VALID_OUTPUT_FORMAT:
+            errors.append(
+                f"backend.output_format must be 'text' or 'stream-json', got '{output_format}'"
+            )
 
         # Phases must exist
         phases = raw.get("phases", [])

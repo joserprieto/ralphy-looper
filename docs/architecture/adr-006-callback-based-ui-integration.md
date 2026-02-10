@@ -25,6 +25,7 @@ boundary (ADR-001) and make it impossible to swap or disable UI output without m
 We use **optional callbacks injected via constructor** to achieve dependency inversion for UI integration:
 
 1. **Three callback hooks** are defined as optional parameters in the `Orchestrator.__init__()`:
+
    ```python
    def __init__(
        self,

@@ -9,9 +9,8 @@ from __future__ import annotations
 import inspect
 from pathlib import Path
 
-from ralph.adapters.backends.claude import ClaudeBackend
-from ralph.adapters.backends.codex import CodexBackend
-from ralph.adapters.backends.gemini import GeminiBackend
+from ralph.adapters.backends import get_backend
+from ralph.adapters.backends.subprocess import SubprocessBackend
 from ralph.adapters.config.yaml_loader import YamlConfigLoader
 from ralph.adapters.state import FileStateManager
 from tests.mothers.backend_mother import FakeBackend
@@ -23,29 +22,29 @@ class TestBackendContracts:
     def _verify_backend_protocol(self, backend: object) -> None:
         """Check that backend has name, build_command, execute."""
         assert hasattr(backend, "name")
-        assert isinstance(backend.name, str)  # type: ignore[union-attr]
+        assert isinstance(backend.name, str)
         assert hasattr(backend, "build_command")
-        assert callable(backend.build_command)  # type: ignore[union-attr]
+        assert callable(backend.build_command)
         assert hasattr(backend, "execute")
-        assert callable(backend.execute)  # type: ignore[union-attr]
-        cmd = backend.build_command(Path("/tmp/test.md"))  # type: ignore[union-attr]
+        assert callable(backend.execute)
+        cmd = backend.build_command(Path("/tmp/test.md"))
         assert isinstance(cmd, list)
 
     def test_claude_satisfies_protocol(self) -> None:
-        self._verify_backend_protocol(ClaudeBackend())
+        self._verify_backend_protocol(get_backend("claude"))
 
     def test_gemini_satisfies_protocol(self) -> None:
-        self._verify_backend_protocol(GeminiBackend())
+        self._verify_backend_protocol(get_backend("gemini"))
 
     def test_codex_satisfies_protocol(self) -> None:
-        self._verify_backend_protocol(CodexBackend())
+        self._verify_backend_protocol(get_backend("codex"))
 
     def test_backend_execute_accepts_on_output(self) -> None:
         """All backends must accept keyword-only on_output parameter."""
-        for backend_cls in (ClaudeBackend, CodexBackend, GeminiBackend, FakeBackend):
-            sig = inspect.signature(backend_cls.execute)  # type: ignore[arg-type]
+        for backend_source in (SubprocessBackend, FakeBackend):
+            sig = inspect.signature(backend_source.execute)
             assert "on_output" in sig.parameters, (
-                f"{backend_cls.__name__}.execute() missing on_output parameter"
+                f"{backend_source.__name__}.execute() missing on_output parameter"
             )
             param = sig.parameters["on_output"]
             assert param.kind == inspect.Parameter.KEYWORD_ONLY

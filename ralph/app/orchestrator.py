@@ -10,7 +10,6 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import signal
-import tempfile
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -25,9 +24,10 @@ from ralph.ports.errors import classify_exit_code
 from ralph.ports.logging import IterationLogPort
 from ralph.ports.state import LoopState, StatePort
 from ralph.ports.status import HealthStatus, LoopPhaseState, LoopStatus
-from ralph.ports.verification import VerificationResult
+from ralph.ports.verification import VerificationResult, build_feedback_content
 
 if TYPE_CHECKING:
+    from ralph.ports.execution import ExecutionMetadata
     from ralph.ports.verification import VerificationPort
 
 
@@ -311,6 +311,13 @@ class Orchestrator(_OrchestratorMixin):
             else:
                 results.append(raw)
 
+        # Log verification results for debugging
+        for r in results:
+            vname = r.verifier_name or "unknown"
+            status = "PASS" if r.passed else "FAIL"
+            if self._on_output is not None:
+                self._on_output(f"\n[Verify] {vname}: {status} — {r.reason}\n")
+
         # Resolve consensus
         consensus = phase.verification_consensus or self._config.verification_consensus
         min_pass_val = resolve_min_pass(
@@ -350,44 +357,20 @@ class Orchestrator(_OrchestratorMixin):
         results: list[VerificationResult],
     ) -> None:
         """Build a feedback prompt from failed verification results."""
-        # Clean up previous feedback prompt
         self._cleanup_feedback_prompt()
 
-        # Read original prompt
         try:
             original = phase.prompt.read_text()
         except OSError:
             original = f"Phase: {phase.id}"
 
-        # Collect feedback from failed verifiers only
-        feedback_lines: list[str] = []
-        for r in results:
-            if not r.passed:
-                feedback_lines.append(f"### Verifier: {r.verifier_name}")
-                feedback_lines.append(f"**Reason:** {r.reason}")
-                if r.details:
-                    feedback_lines.append("**Details:**")
-                    for d in r.details:
-                        feedback_lines.append(f"- {d}")
-                feedback_lines.append("")
+        failed = [r for r in results if not r.passed]
+        content = build_feedback_content(original, failed)
 
-        feedback_section = "\n".join(feedback_lines)
-        content = f"""{original}
-
----
-
-## VERIFICATION FEEDBACK
-
-The previous attempt did not pass verification. Please address the following issues:
-
-{feedback_section}
-"""
-        # Write to temp file
-        fd, path = tempfile.mkstemp(suffix=".md", prefix="ralph-feedback-")
-        import os
-
-        os.close(fd)
-        feedback_path = Path(path)
+        # Write to project state dir (not /tmp/) so backends trust the file
+        feedback_dir = self._config.state_dir / "feedback"
+        feedback_dir.mkdir(parents=True, exist_ok=True)
+        feedback_path = feedback_dir / f"feedback-{phase.id}.md"
         feedback_path.write_text(content)
         self._feedback_prompt = feedback_path
 
@@ -438,6 +421,7 @@ The previous attempt did not pass verification. Please address the following iss
             return None
 
         command = self._backend.build_command(phase.prompt)
+        metadata: ExecutionMetadata | None = getattr(self._backend, "execution_metadata", None)
 
         # Delegate to log port if available
         if self._log_port is not None:
@@ -450,6 +434,7 @@ The previous attempt did not pass verification. Please address the following iss
                 exit_code=exit_code,
                 duration=duration,
                 signals=signals,
+                execution_metadata=metadata,
             )
 
         # Inline fallback (for backward compat when no log_port injected)
@@ -474,6 +459,7 @@ The previous attempt did not pass verification. Please address the following iss
             exit_code=exit_code,
             duration=duration,
             signals=signals,
+            execution_metadata=metadata,
         )
 
         try:

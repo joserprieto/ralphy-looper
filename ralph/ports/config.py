@@ -92,8 +92,11 @@ class OrchestratorConfig:
     backend_flags: tuple[str, ...] | None = None
     """Command-line flags for the backend. None = use defaults, () = no flags."""
 
-    backend_prompt_mode: str = "file"
-    """How to pass prompt: 'file' (as argument) or 'stdin'."""
+    backend_prompt_mode: str | None = None
+    """How to pass prompt: 'file' (as argument) or 'stdin'. None = per-backend default."""
+
+    backend_output_format: str = "text"
+    """Backend output format: 'text' (default) or 'stream-json'."""
 
     backend_timeout_seconds: int = 600
     """Per-iteration timeout in seconds."""

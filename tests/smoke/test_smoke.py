@@ -27,14 +27,10 @@ class TestImports:
 
         assert Orchestrator is not None
 
-    def test_all_backends_importable(self) -> None:
-        from ralph.adapters.backends.claude import ClaudeBackend
-        from ralph.adapters.backends.codex import CodexBackend
-        from ralph.adapters.backends.gemini import GeminiBackend
+    def test_subprocess_backend_importable(self) -> None:
+        from ralph.adapters.backends.subprocess import SubprocessBackend
 
-        assert ClaudeBackend is not None
-        assert GeminiBackend is not None
-        assert CodexBackend is not None
+        assert SubprocessBackend is not None
 
     def test_status_types_importable(self) -> None:
         from ralph.ports.status import HealthStatus, LoopStatus
@@ -88,6 +84,39 @@ class TestImports:
         from ralph.ports.status import LoopPhaseState
 
         assert LoopPhaseState.VERIFYING.value == "verifying"
+
+    def test_stream_processor_importable(self) -> None:
+        from ralph.adapters.backends.claude_stream import (
+            ClaudeStreamProcessor,
+            StreamEvent,
+            parse_stream_line,
+        )
+
+        assert ClaudeStreamProcessor is not None
+        assert StreamEvent is not None
+        assert parse_stream_line is not None
+
+    def test_execution_metadata_importable(self) -> None:
+        from ralph.ports.execution import ExecutionMetadata
+
+        assert ExecutionMetadata is not None
+
+    def test_stream_event_types_importable(self) -> None:
+        from ralph.adapters.backends.claude_stream import (
+            AssistantMessageEvent,
+            ResultEvent,
+            SystemInitEvent,
+            TextDeltaEvent,
+        )
+
+        assert all(
+            [
+                SystemInitEvent,
+                TextDeltaEvent,
+                AssistantMessageEvent,
+                ResultEvent,
+            ]
+        )
 
 
 class TestCLI:

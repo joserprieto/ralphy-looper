@@ -1,0 +1,93 @@
+@startuml output-processing-strategy
+!theme plain
+title Ralph Orchestrator v0.7.0 — Output Processing Strategy (ADR-019)
+
+skinparam {
+  BackgroundColor #fafcfa
+  DefaultFontName Inter
+  DefaultFontColor #141a14
+  DefaultFontSize 13
+  ClassFontName "JetBrains Mono"
+  ClassFontSize 12
+
+  PackageBorderColor #b4c2b6
+  PackageBackgroundColor #ebf0ec
+  PackageFontColor #141a14
+  PackageFontSize 14
+
+  ArrowColor #3d5a3d
+  NoteBorderColor #8a7a2a
+  NoteBackgroundColor #f0efe6
+  NoteFontColor #141a14
+}
+
+package "Composition Root (factory)" as root #ebf0ec {
+  object "config" as cfg #ebf0ec {
+    name = "claude"
+    command = "claude"
+    flags = ("-p", ...)
+    output_format = ?
+  }
+}
+
+package "Text Mode" as tmode #ebf0ec {
+  object "processor = None" as no_proc #ebf0ec
+}
+
+package "Stream-JSON Mode" as smode #ebf0ec {
+  object "ClaudeStreamProcessor()" as proc #eaf0eb
+}
+
+skinparam object {
+  BackgroundColor #ebf0ec
+  BorderColor #3d5a3d
+  FontColor #141a14
+}
+
+package "SubprocessBackend" as sb #ebf0ec {
+  object "execute()" as exec #ebf0ec {
+    stdout read loop
+  }
+
+  diamond branch #8a7a2a
+
+  object "display = line" as identity #ebf0ec
+
+  object "display = processor.process_line(line)" as delegate #eaf0eb
+}
+
+package "Result" as result #ebf0ec {
+  object "(output, exit_code)" as out #ebf0ec
+  object "execution_metadata" as meta #eaeff5
+}
+
+cfg -[#8a7a2a]-> tmode : output_format\n= "text"
+cfg -[#2d6a2d,bold]-> smode : output_format\n= "stream-json"
+
+tmode -[#3d5a3d,dashed]-> exec : inject None
+smode -[#2d6a2d,dashed,bold]-> exec : inject Strategy
+
+exec --> branch
+branch -[#3d5a3d]-> identity : processor\nis None
+branch -[#2d6a2d,bold]-> delegate : processor\npresent
+
+identity --> out
+delegate --> out
+delegate -[#3a5a7a,dashed]-> meta : accumulates
+
+note bottom of delegate
+  TextDeltaEvent → return text
+  SystemInitEvent → record model, return ""
+  AssistantMessageEvent → accumulate tokens, return ""
+  ResultEvent → build ExecutionMetadata, return ""
+end note
+
+legend right
+  | Color | Meaning |
+  | <back:#2d6a2d><color:#eaf0eb> Fern </color></back> | Strategy path |
+  | <back:#3d5a3d><color:#ebf0ec> Sage </color></back> | Default path |
+  | <back:#8a7a2a><color:#f0efe6> Honey </color></back> | Decision point |
+  | <back:#3a5a7a><color:#eaeff5> Slate </color></back> | Domain value |
+endlegend
+
+@enduml

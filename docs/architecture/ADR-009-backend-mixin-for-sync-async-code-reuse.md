@@ -1,8 +1,9 @@
 # ADR-009: Backend Mixin for Code Reuse
 
-**Status**: Accepted
+**Status**: Superseded by [ADR-018](ADR-018-composition-over-inheritance-backends.md)
 **Date**: 2026-02-08
 **Updated**: 2026-02-09 (v0.4.0 -- async-only unification)
+**Superseded**: 2026-02-09 (v0.7.0 -- composition over inheritance)
 **Deciders**: Ralph Genesis Team
 
 ## Context

@@ -2,7 +2,7 @@
 Integration tests for backend adapters.
 
 Use real commands (echo, sleep, wc) — no external LLM deps.
-All backends are async-native.
+All backends are async-native. Migrated to SubprocessBackend (ADR-018).
 """
 
 from __future__ import annotations
@@ -12,49 +12,29 @@ from pathlib import Path
 import pytest
 
 from ralph.adapters.backends import get_backend
-from ralph.adapters.backends.base import BaseBackend
-from ralph.adapters.backends.claude import ClaudeBackend
-from ralph.adapters.backends.codex import CodexBackend
-from ralph.adapters.backends.gemini import GeminiBackend
-
-
-class EchoBackend(BaseBackend):
-    """Backend using echo for testing."""
-
-    _name = "echo"
-    _default_command = "echo"
-    _default_flags = ("-n", "hello")
-    _default_prompt_mode = "file"
-
-
-class StdinBackend(BaseBackend):
-    """Backend using stdin mode for testing."""
-
-    _name = "stdin-test"
-    _default_command = "wc"
-    _default_flags = ("-c",)
-    _default_prompt_mode = "stdin"
+from ralph.adapters.backends.subprocess import SubprocessBackend
 
 
 class TestClaudeBackend:
-    """Tests for ClaudeBackend."""
+    """Tests for Claude backend configuration."""
 
     def test_default_name(self) -> None:
-        backend = ClaudeBackend()
+        backend = get_backend("claude")
         assert backend.name == "claude"
 
     def test_build_command_default(self, tmp_path: Path) -> None:
-        backend = ClaudeBackend()
+        """Claude default: stdin mode, prompt NOT appended as argument."""
+        backend = get_backend("claude")
         prompt = tmp_path / "prompt.md"
         prompt.write_text("# Test")
         cmd = backend.build_command(prompt)
         assert cmd[0] == "claude"
         assert "-p" in cmd
         assert "--dangerously-skip-permissions" in cmd
-        assert str(prompt) in cmd
+        assert str(prompt) not in cmd  # stdin mode: no path in args
 
     def test_build_command_custom_flags(self, tmp_path: Path) -> None:
-        backend = ClaudeBackend(flags=("--custom", "--flags"))
+        backend = get_backend("claude", flags=("--custom", "--flags"))
         prompt = tmp_path / "prompt.md"
         prompt.write_text("# Test")
         cmd = backend.build_command(prompt)
@@ -63,7 +43,12 @@ class TestClaudeBackend:
         assert "-p" not in cmd
 
     async def test_execute_with_echo(self, tmp_path: Path) -> None:
-        backend = ClaudeBackend(command="echo", flags=("-n", "Hello"))
+        backend = SubprocessBackend(
+            name="claude",
+            command="echo",
+            flags=("-n", "Hello"),
+            prompt_mode="file",
+        )
         prompt = tmp_path / "prompt.md"
         prompt.write_text("# Test")
         output, exit_code = await backend.execute(prompt, timeout=10)
@@ -72,21 +57,26 @@ class TestClaudeBackend:
 
 
 class TestGeminiBackend:
-    """Tests for GeminiBackend."""
+    """Tests for Gemini backend configuration."""
 
     def test_default_name(self) -> None:
-        backend = GeminiBackend()
+        backend = get_backend("gemini")
         assert backend.name == "gemini"
 
     def test_stdin_mode(self, tmp_path: Path) -> None:
-        backend = GeminiBackend()
+        backend = get_backend("gemini")
         prompt = tmp_path / "prompt.md"
         prompt.write_text("# Test")
         cmd = backend.build_command(prompt)
         assert str(prompt) not in cmd
 
     async def test_execute_stdin_with_wc(self, tmp_path: Path) -> None:
-        backend = GeminiBackend(command="wc", flags=("-c",))
+        backend = SubprocessBackend(
+            name="gemini",
+            command="wc",
+            flags=("-c",),
+            prompt_mode="stdin",
+        )
         prompt = tmp_path / "prompt.md"
         prompt.write_text("Test content")
         output, exit_code = await backend.execute(prompt, timeout=10)
@@ -95,28 +85,33 @@ class TestGeminiBackend:
 
 
 class TestCodexBackend:
-    """Tests for CodexBackend."""
+    """Tests for Codex backend configuration."""
 
     def test_default_name(self) -> None:
-        backend = CodexBackend()
+        backend = get_backend("codex")
         assert backend.name == "codex"
 
     def test_file_mode_by_default(self, tmp_path: Path) -> None:
-        backend = CodexBackend()
+        backend = get_backend("codex")
         prompt = tmp_path / "prompt.md"
         prompt.write_text("# Test")
         cmd = backend.build_command(prompt)
         assert str(prompt) in cmd
 
     def test_default_flags(self, tmp_path: Path) -> None:
-        backend = CodexBackend()
+        backend = get_backend("codex")
         prompt = tmp_path / "prompt.md"
         prompt.write_text("# Test")
         cmd = backend.build_command(prompt)
         assert "--full-auto" in cmd
 
     async def test_execute_with_echo(self, tmp_path: Path) -> None:
-        backend = CodexBackend(command="echo", flags=("-n", "Codex"))
+        backend = SubprocessBackend(
+            name="codex",
+            command="echo",
+            flags=("-n", "Codex"),
+            prompt_mode="file",
+        )
         prompt = tmp_path / "prompt.md"
         prompt.write_text("# Test")
         output, exit_code = await backend.execute(prompt, timeout=10)
@@ -159,7 +154,12 @@ class TestBackendExecution:
     """Tests for actual command execution."""
 
     async def test_echo_execution(self, tmp_path: Path) -> None:
-        backend = EchoBackend()
+        backend = SubprocessBackend(
+            name="echo",
+            command="echo",
+            flags=("-n", "hello"),
+            prompt_mode="file",
+        )
         prompt = tmp_path / "prompt.md"
         prompt.write_text("test")
         output, exit_code = await backend.execute(prompt, timeout=10)
@@ -167,7 +167,12 @@ class TestBackendExecution:
         assert "hello" in output
 
     async def test_timeout_handling(self, tmp_path: Path) -> None:
-        backend = StdinBackend(command="sleep", flags=("10",))
+        backend = SubprocessBackend(
+            name="stdin-test",
+            command="sleep",
+            flags=("10",),
+            prompt_mode="stdin",
+        )
         prompt = tmp_path / "prompt.md"
         prompt.write_text("# Test")
         output, exit_code = await backend.execute(prompt, timeout=1)
@@ -175,7 +180,12 @@ class TestBackendExecution:
         assert "Timeout" in output
 
     async def test_command_not_found(self, tmp_path: Path) -> None:
-        backend = EchoBackend(command="nonexistent_command_12345", flags=())
+        backend = SubprocessBackend(
+            name="echo",
+            command="nonexistent_command_12345",
+            flags=(),
+            prompt_mode="file",
+        )
         prompt = tmp_path / "prompt.md"
         prompt.write_text("# Test")
         output, exit_code = await backend.execute(prompt, timeout=10)
@@ -183,7 +193,12 @@ class TestBackendExecution:
         assert "not found" in output
 
     async def test_stdin_execution(self, tmp_path: Path) -> None:
-        backend = StdinBackend()
+        backend = SubprocessBackend(
+            name="stdin-test",
+            command="wc",
+            flags=("-c",),
+            prompt_mode="stdin",
+        )
         prompt = tmp_path / "prompt.md"
         prompt.write_text("async integration test content")
         output, exit_code = await backend.execute(prompt, timeout=10)

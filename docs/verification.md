@@ -6,16 +6,16 @@ Multi-agent verification for phase completion — introduced in Ralph v0.6.0.
 
 ## Table of Contents
 
-1. [Overview](#overview)
-2. [Quick Start](#quick-start)
-3. [How Verification Works](#how-verification-works)
-4. [Configuration](#configuration)
-5. [Consensus Strategies](#consensus-strategies)
-6. [Verification Prompts](#verification-prompts)
-7. [Feedback Loop](#feedback-loop)
-8. [CLI Options](#cli-options)
-9. [Examples](#examples)
-10. [Troubleshooting](#troubleshooting)
+1. [Overview](#1-overview)
+2. [Quick Start](#2-quick-start)
+3. [How Verification Works](#3-how-verification-works)
+4. [Configuration](#4-configuration)
+5. [Consensus Strategies](#5-consensus-strategies)
+6. [Verification Prompts](#6-verification-prompts)
+7. [Feedback Loop](#7-feedback-loop)
+8. [CLI Options](#8-cli-options)
+9. [Examples](#9-examples)
+10. [Troubleshooting](#10-troubleshooting)
 
 ---
 
@@ -173,6 +173,7 @@ The `majority` strategy requires an **odd number** of verification backends. Wit
 configuration error at startup to prevent ambiguous tie scenarios.
 
 Examples:
+
 - 3 backends → `min_pass = 2` (floor(3/2) + 1 = 2)
 - 5 backends → `min_pass = 3` (floor(5/2) + 1 = 3)
 - 2 backends → **configuration error** (use `all` or `min_pass: 2` instead)

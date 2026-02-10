@@ -10,28 +10,30 @@ from pathlib import Path
 
 import pytest
 
-from ralph.adapters.backends.base import BaseBackend
+from ralph.adapters.backends.subprocess import SubprocessBackend
 from ralph.app.orchestrator import Orchestrator
 from ralph.ports.config import OrchestratorConfig, PhaseConfig
 from tests.mothers.state_mother import StateMother
 
 
-class EchoSignalBackend(BaseBackend):
-    """Backend that echoes a signal string."""
+def _echo_signal_backend() -> SubprocessBackend:
+    """Backend that echoes PHASE_COMPLETE."""
+    return SubprocessBackend(
+        name="echo-signal",
+        command="echo",
+        flags=("-n", "PHASE_COMPLETE"),
+        prompt_mode="file",
+    )
 
-    _name = "echo-signal"
-    _default_command = "echo"
-    _default_flags = ("-n", "PHASE_COMPLETE")
-    _default_prompt_mode = "file"
 
-
-class EchoLoopCompleteBackend(BaseBackend):
+def _echo_loop_complete_backend() -> SubprocessBackend:
     """Backend that echoes LOOP_COMPLETE."""
-
-    _name = "echo-loop"
-    _default_command = "echo"
-    _default_flags = ("-n", "LOOP_COMPLETE")
-    _default_prompt_mode = "file"
+    return SubprocessBackend(
+        name="echo-loop",
+        command="echo",
+        flags=("-n", "LOOP_COMPLETE"),
+        prompt_mode="file",
+    )
 
 
 class TestOrchestratorIntegration:
@@ -63,7 +65,7 @@ class TestOrchestratorIntegration:
 
     async def test_full_loop_with_echo(self, tmp_path: Path, prompt_file: Path) -> None:
         config = self._make_config(tmp_path, prompt_file)
-        backend = EchoLoopCompleteBackend()
+        backend = _echo_loop_complete_backend()
         state_mgr = StateMother.fake_manager()
 
         orch = Orchestrator(config=config, backend=backend, state_manager=state_mgr)
@@ -72,7 +74,7 @@ class TestOrchestratorIntegration:
 
     async def test_phase_complete_signal(self, tmp_path: Path, prompt_file: Path) -> None:
         config = self._make_config(tmp_path, prompt_file)
-        backend = EchoSignalBackend()
+        backend = _echo_signal_backend()
         state_mgr = StateMother.fake_manager()
 
         orch = Orchestrator(config=config, backend=backend, state_manager=state_mgr)
@@ -88,7 +90,7 @@ class TestOrchestratorIntegration:
                 PhaseConfig(id="phase-02", prompt=prompt_file),
             ),
         )
-        backend = EchoSignalBackend()
+        backend = _echo_signal_backend()
         state_mgr = StateMother.fake_manager()
 
         orch = Orchestrator(config=config, backend=backend, state_manager=state_mgr)

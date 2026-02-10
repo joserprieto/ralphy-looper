@@ -35,12 +35,14 @@ We use **file-based state persistence with atomic writes**:
     - `iteration.txt` -- contains a single integer (1-based iteration number).
 
 3. **Atomic writes** are performed via the temp-file-then-rename pattern:
+
    ```python
    def _atomic_write(self, path: Path, content: str) -> None:
        tmp = path.with_suffix(".tmp")
        tmp.write_text(content + "\n")
        tmp.rename(path)  # Atomic on POSIX
    ```
+
    On POSIX systems, `rename()` is atomic -- either the new file fully replaces the old one, or the old file remains
    untouched. This prevents half-written state files.
 

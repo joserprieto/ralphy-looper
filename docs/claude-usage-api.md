@@ -3,7 +3,7 @@
 Query Claude Code subscription usage programmatically.
 
 > **Note**: This API endpoint is undocumented and was discovered via reverse engineering. It may change without notice.
-
+>
 > **Platform**: macOS only. Linux/Windows credential storage differs - PRs welcome.
 
 ## Endpoint

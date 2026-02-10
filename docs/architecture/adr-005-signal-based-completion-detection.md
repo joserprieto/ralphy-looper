@@ -31,6 +31,7 @@ configurable signal strings.
       the next.
 
 2. **Signal detection** is performed by the `_detect_signals()` method in the `Orchestrator`:
+
    ```python
    def _detect_signals(self, output: str) -> list[str]:
        signals = []
@@ -40,6 +41,7 @@ configurable signal strings.
            signals.append("PHASE_COMPLETE")
        return signals
    ```
+
    Detection uses simple substring matching (`in` operator), not regex or structured parsing.
 
 3. **Signal priority**: `LOOP_COMPLETE` takes precedence over `PHASE_COMPLETE`. If both are present in the same output,
@@ -47,6 +49,7 @@ configurable signal strings.
 
 4. **Prompt-driven protocol**: The AI backend is instructed to output these signal strings via the phase prompt file.
    The prompt template includes instructions like:
+
    ```
    When the objectives are complete, output:
    PHASE_COMPLETE: phase-01

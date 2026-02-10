@@ -1,0 +1,91 @@
+@startuml sequence-text-mode
+!theme plain
+title Ralph Orchestrator v0.7.0 — Execution Sequence Text Mode (default)
+
+skinparam {
+  BackgroundColor #fafcfa
+  DefaultFontName Inter
+  DefaultFontColor #141a14
+  DefaultFontSize 13
+  SequenceMessageFontName "JetBrains Mono"
+  SequenceMessageFontSize 11
+
+  ParticipantBorderColor #3d5a3d
+  ParticipantBackgroundColor #ebf0ec
+  ParticipantFontColor #141a14
+  ParticipantFontName "JetBrains Mono"
+
+  SequenceLifeLineBorderColor #b4c2b6
+  SequenceGroupBorderColor #3d5a3d
+  SequenceGroupBackgroundColor #ebf0ec
+  SequenceGroupHeaderFontColor #ebf0ec
+  SequenceDividerBackgroundColor #ebf0ec
+  SequenceDividerFontColor #141a14
+  SequenceBoxBorderColor #b4c2b6
+  SequenceBoxBackgroundColor #ebf0ec
+
+  ArrowColor #3d5a3d
+  NoteBorderColor #3a5a7a
+  NoteBackgroundColor #eaeff5
+  NoteFontColor #141a14
+}
+
+box "App Layer" #ebf0ec
+  participant "Orchestrator" as ORC #ebf0ec
+end box
+
+box "Composition Root" #ebf0ec
+  participant "get_backend()" as FAC #ebf0ec
+end box
+
+box "Adapters Layer" #ebf0ec
+  participant "SubprocessBackend" as SB #ebf0ec
+  participant "CLI Process\n(stdout)" as PROC #ebf0ec
+end box
+
+== Initialization ==
+
+ORC -> FAC : get_backend("claude",\noutput_format="text")
+
+FAC -> SB ** : SubprocessBackend(\n  name="claude",\n  command="claude",\n  flags=("-p", ...),\n  prompt_mode="file",\n  line_processor=**None**\n)
+
+FAC --> ORC : backend: BackendPort
+
+note over SB
+  No processor injected.
+  Lines pass through as-is.
+end note
+
+== Loop de ejecucion ==
+
+ORC -> SB : run(prompt_file, timeout)
+
+SB -> PROC ** : create_subprocess(\n  "claude", "-p", ..., prompt_file)
+
+loop for each stdout line
+  PROC --> SB : raw_line (bytes)
+  SB -> SB : line = decode(raw_line)
+  note right of SB #f0efe6
+    **No processor**\ndisplay = line (identity)
+  end note
+  SB -> SB : stdout_chunks.append(line)
+  SB --> ORC : on_output(line)
+end
+
+SB -> PROC : wait()
+PROC --> SB : exit_code
+
+SB --> ORC : (output, exit_code)
+
+== Post-ejecucion ==
+
+ORC -> SB : getattr("execution_metadata")
+SB --> ORC : **None**
+
+note over ORC
+  No metadata available.
+  Log iteration without
+  metadata section.
+end note
+
+@enduml

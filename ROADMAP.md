@@ -4,17 +4,58 @@ Development roadmap for Ralph Orchestrator.
 
 ## Current Version
 
-**v0.5.0** — Output Streaming + Architecture Cleanup
+**v0.7.0** — Stream-JSON + Feedback Extraction
+
+### Completed in v0.7.0
+
+- [x] **Stream-JSON output parsing** — Claude CLI `--output-format stream-json` support (ADR-017)
+  - Typed event dataclasses: `StreamEvent`, `TextDeltaEvent`, `AssistantMessageEvent`, `ResultEvent`
+  - `ExecutionMetadata` aggregation: model, tokens, cost, duration, tools
+  - Config opt-in: `backend.output_format: "stream-json"` (default: "text")
+  - Graceful fallback: malformed JSON treated as plain text
+- [x] **Execution metadata in logs** — Structured `[EXECUTION METADATA]` section in iteration logs
+- [x] **`build_feedback_content()` extraction** — Pure function for verification feedback
+- [x] **Architecture diagrams** — Hexagonal, Strategy, Composition Root, Backend lifecycle
+  - PlantUML + D2 sources, exported to SVG + PNG
+  - Organized by topic: `architecture/`, `backends/`, `verification/`
+- [x] ~325 tests (unit, integration, contract, E2E, smoke)
+
+### Pending Refactors (v0.7.0)
+
+- [ ] **Composition over Inheritance** — Eliminate backend class hierarchy (ADR-018)
+  - Remove `ClaudeBackend`, `GeminiBackend`, `CodexBackend`, `_BackendMixin`, `BaseBackend`
+  - Single `SubprocessBackend` with configuration injection (name, command, flags, prompt_mode)
+  - `get_backend()` factory wires configuration from registry
+  - Supersedes ADR-009
+- [ ] **Strategy for Output Processing** — Replace Template Method with injected Strategy (ADR-019)
+  - Remove `_process_output_line()` hook from backend
+  - `ClaudeStreamProcessor` as concrete Strategy class (no Port — Fowler's "Three strikes", N=1)
+  - Constructor injection: `SubprocessBackend(line_processor=processor)`
+  - Port extracted when second structured-output backend appears (N=2)
+- [ ] **Stream Events to Adapters Layer** — Correct hexagonal layer boundaries (ADR-020)
+  - Move Claude NDJSON types (`StreamEvent`, `TextDeltaEvent`, etc.) from `ports/` to `adapters/backends/`
+  - Keep `ExecutionMetadata` in `ports/` (genuine domain value object)
+  - `parse_stream_line()` moves with the event types it produces
+
+### Completed in v0.6.0
+
+- [x] **Phase Verification Agents** — Multi-agent consensus verification (ADR-016)
+  - `VerificationPort` contract with `BackendVerifier` adapter
+  - Concurrent multi-agent verification via `asyncio.gather()`
+  - Consensus strategies: `all`, `majority`, `any`, `min_pass: N`
+  - Feedback loop: re-run phase with verification report on failure
+  - CLI: `--skip-verification` flag
+- [x] 272 tests
 
 ### Completed in v0.5.0
 
 - [x] **Real-time output streaming** — Async pipe tee replaces `communicate()` buffering (ADR-015)
-    - `async for raw_line in process.stdout` with sync callback pattern
-    - Users see backend output live during each iteration
-    - `--quiet` / `-q` flag to suppress streaming
+  - `async for raw_line in process.stdout` with sync callback pattern
+  - Users see backend output live during each iteration
+  - `--quiet` / `-q` flag to suppress streaming
 - [x] **Extract `_format_log_content()` from mixin** — Fix adapter→app hexagonal violation
-    - Standalone function in `ralph/ports/logging.py`
-    - Mixin delegates to standalone; `FileIterationLogger` imports from ports
+  - Standalone function in `ralph/ports/logging.py`
+  - Mixin delegates to standalone; `FileIterationLogger` imports from ports
 - [x] 192 tests (16 new: streaming, log format, quiet flag, contract, E2E streaming)
 
 ### Completed in v0.4.1 / v0.4.2
@@ -63,158 +104,50 @@ Development roadmap for Ralph Orchestrator.
 
 ## Planned Features
 
-### v0.6.0 — Phase Verification Agents
-
-Post-phase validation: after each phase signals completion, one or more **verification
-agents** independently confirm the work was actually done. Solves the "premature signal"
-problem where a backend emits `PHASE_COMPLETE` without fulfilling all task requirements.
-
-Supports **multi-agent concurrent verification** via `asyncio.gather()` — multiple
-backends verify in parallel, with configurable consensus strategy.
-
-**Flow:**
-```
-Phase N → execute → PHASE_COMPLETE detected
-                          │
-                     ┌────▼────┐
-                     │ Verify  │  asyncio.gather(verifier_1, ..., verifier_N)
-                     └────┬────┘
-                          │
-                    ┌─────▼─────┐
-                    │ Consensus │  min_pass / majority / all
-                    └─────┬─────┘
-                     OK/  │  \KO
-                    ┌─────┘   └──────────────┐
-                    │                        │
-               Phase N+1          Re-run Phase N with
-                                  feedback from failing
-                                  verifiers (what's missing,
-                                  what to fix)
-                                        │
-                                  max_verification_retries
-                                  exceeded? → abort with report
-```
-
-On **KO**, the execution agent receives the original phase prompt **plus** the
-verification feedback (reason + details from each failing verifier), so it knows
-exactly what to fix without repeating work that already passed.
-
-- [ ] **`VerificationPort`** — Contract for verification agents
-    - `async def verify(phase: PhaseConfig, output: str) -> VerificationResult`
-    - `VerificationResult`: `passed: bool`, `reason: str`, `details: list[str]`
-- [ ] **Per-phase `verify` boolean** — Enable/disable verification per phase in config
-    - `phases[].verify: true` (default: `false`)
-    - Global default: `orchestrator.verify_phases: false`
-- [ ] **Multi-agent verification** — Multiple backends verify concurrently
-    - `verification_backends: ["claude", "gemini"]` — list of backends (run via `asyncio.gather()`)
-    - Single backend shorthand: `verification_backend: "claude"` (sugar for list of one)
-    - Per-phase override: `phases[].verification_backends: ["gemini", "codex"]`
-    - Allows "committee review" pattern: execute with one, verify with N others
-- [ ] **Consensus strategy** — How to aggregate multi-agent results
-    - `min_pass: N` — Explicit: exactly N verifiers must pass (full control)
-    - Named shorthands (sugar for `min_pass`):
-        - `all` → `min_pass: N` (unanimous, maximum rigor)
-        - `majority` → `min_pass: floor(N/2)+1` (requires odd number of backends)
-        - `any` → `min_pass: 1` (fast, less rigorous)
-    - Config-time validation: error if `majority` with even number of backends
-    - Configurable globally and per-phase: `verification_consensus: "all"` or `min_pass: 2`
-- [ ] **Verification prompt** — What the verifier checks
-    - Auto-generated from phase prompt (extract checklist items)
-    - Custom override: `phases[].verification_prompt: "prompts/verify-phase-01.md"`
-- [ ] **Verification failure handling** — What happens when consensus fails
-    - **Feedback loop**: re-run phase with original prompt + verification report
-        - Report includes: per-verifier `passed`, `reason`, `details`
-        - Only feedback from *failing* verifiers is sent (not passing ones)
-        - Execution agent receives actionable context: what's missing, what to fix
-    - Abort loop with full verification report after `max_verification_retries`
-    - Configurable: `orchestrator.on_verification_failure: "retry" | "abort"`
-    - `max_verification_retries` per phase (default: 2)
-- [ ] **Verification logging** — Verification results in iteration logs
-    - Per-verifier result + aggregated consensus
-- [ ] **CLI: `--skip-verification`** — Override flag to skip all verification
-
-Example config:
-```yaml
-orchestrator:
-  verify_phases: true
-  verification_backends: ["claude", "gemini", "codex"]  # 3 agents (odd for majority)
-  verification_consensus: "majority"                     # 2 of 3 must pass
-  on_verification_failure: "retry"
-  max_verification_retries: 2
-
-phases:
-  - id: "phase-01"
-    name: "Scaffolding"
-    prompt: "prompts/phase-01.md"
-    verify: true
-    verification_prompt: "prompts/verify-phase-01.md"  # optional custom prompt
-    verification_backends: ["gemini"]                   # override: single verifier
-    verification_consensus: "all"                       # with 1 backend, all = any
-
-  - id: "phase-02"
-    name: "Core Logic"
-    prompt: "prompts/phase-02.md"
-    verify: true
-    verification_backends: ["claude", "gemini"]         # 2 backends
-    min_pass: 2                                         # explicit: both must pass
-
-  - id: "phase-03"
-    name: "Polish"
-    prompt: "prompts/phase-03.md"
-    verify: false  # skip verification for final phase
-```
-
-### v0.7.0 — Stream-JSON + Real-time Claude Output
-
-Replace plain-text `-p` mode with Claude's `--output-format stream-json --verbose`
-for true real-time progressive output during backend execution.
-
-- [ ] **Stream-JSON event parser** — Parse Claude CLI JSON event stream
-    - Event types: `assistant.text`, `tool_use`, `result`, `error`
-    - Extract text deltas for progressive display
-    - Robust handling of malformed/partial JSON lines
-- [ ] **`ClaudeBackend` streaming mode** — Use stream-json when available
-    - Auto-detect Claude CLI version for stream-json support
-    - Fallback to plain `-p` mode for older versions
-- [ ] **Structured output capture** — Richer iteration logs from JSON events
-    - Tool use events, token counts, model info
-    - Separate assistant text from tool output in logs
-
 ### v0.8.0 — Bidirectional Stream-JSON
 
 Enable Ralph to send responses back to Claude during execution via
 `--input-format stream-json`, enabling human-in-the-loop workflows.
 
 - [ ] **Input stream protocol** — Send user responses via stdin JSON
-    - Permission approval forwarding
-    - User-provided answers to Claude's questions
+  - Permission approval forwarding
+  - User-provided answers to Claude's questions
 - [ ] **Interactive mode** — CLI prompts user when backend requests input
-    - Forward Claude's questions to the terminal
-    - Relay user responses back to the backend process
+  - Forward Claude's questions to the terminal
+  - Relay user responses back to the backend process
 - [ ] **Auto-approval rules** — Configurable rules for automatic responses
-    - File operations: auto-approve within project directory
-    - Shell commands: approve/deny patterns
+  - File operations: auto-approve within project directory
+  - Shell commands: approve/deny patterns
 
 ### v0.9.0 — Progress Visualization
 
 - [ ] **Rich progress display** — Real-time visual feedback during execution
-    - Iteration counter, elapsed time, phase progress bar
-    - Integrates with output streaming from v0.5.0
-    - Respects `--quiet` / `--verbose` flags
+  - Iteration counter, elapsed time, phase progress bar
+  - Integrates with output streaming from v0.5.0
+  - Respects `--quiet` / `--verbose` flags
 - [ ] **Phase summary panel** — Post-phase summary with key metrics
-    - Iterations used, time elapsed, output size
-    - Verification result (if enabled)
+  - Iterations used, time elapsed, output size
+  - Verification result (if enabled)
 
 ### v1.0.0 — Pre-flight Checks + Production Readiness
 
 - [ ] **Usage quota check** — Query Claude API before starting loop
-    - See: [docs/claude-usage-api.md](docs/claude-usage-api.md)
+  - See: [docs/claude-usage-api.md](docs/claude-usage-api.md)
 - [ ] **Multi-account support** — Native support for multiple Claude accounts
-    - See: [docs/multi-account.md](docs/multi-account.md)
+  - See: [docs/multi-account.md](docs/multi-account.md)
 - [ ] **Subagent support** — Allow Claude to use Task tool
-    - See: [docs/subagent-support.md](docs/subagent-support.md)
-    - Model selection for subagents
-    - `--enable-subagents` flag
+  - See: [docs/subagent-support.md](docs/subagent-support.md)
+  - Model selection for subagents
+  - `--enable-subagents` flag
+
+### Verification Agent Compatibility
+
+- [ ] **Codex CLI verification support** — Investigate and fix Codex as verification agent
+  - Codex CLI produces ~32 chars of output and never emits the `VERIFICATION_RESULT` marker
+  - Root cause unknown: may be output buffering, prompt mode incompatibility, or Codex CLI limitations
+  - Tasks: capture raw Codex output, test with different prompt modes, adjust parser or prompt format
+  - Workaround: use `majority` consensus with gemini + claude (2 of 3)
+  - Validated live: gemini PASS, claude PASS, codex FAIL (32 chars) — majority advances correctly
 
 ### Future Ideas
 
@@ -224,8 +157,8 @@ Enable Ralph to send responses back to Claude during execution via
 - [ ] **Cost estimation** — Estimate API costs before running
 - [ ] **Checkpoint/resume** — Save state mid-phase for recovery
 - [ ] **Screaming Architecture** — Reorganize directories by domain concept (when codebase exceeds ~5K LOC)
-    - Evaluated by expert panel (v0.4.2): deferred — current hexagonal structure is proportional to project size
-    - Re-evaluate when file count exceeds ~50 or multiple bounded contexts emerge
+  - Evaluated by expert panel (v0.4.2): deferred — current hexagonal structure is proportional to project size
+  - Re-evaluate when file count exceeds ~50 or multiple bounded contexts emerge
 
 ## Contributing
 

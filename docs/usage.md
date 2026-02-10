@@ -6,17 +6,17 @@ Complete guide for installing, configuring, and running Ralph Orchestrator.
 
 ## Table of Contents
 
-1. [Installation](#installation)
-2. [Quick Start](#quick-start)
-3. [Configuration](#configuration)
-4. [Backends](#backends)
-5. [CLI Commands](#cli-commands)
-6. [Exit Codes](#exit-codes)
-7. [State Recovery](#state-recovery)
-8. [Project Structure](#project-structure)
-9. [Logs](#logs)
-10. [Known Limitations](#known-limitations)
-11. [Troubleshooting](#troubleshooting)
+1. [Installation](#1-installation)
+2. [Quick Start](#2-quick-start)
+3. [Configuration](#3-configuration)
+4. [Backends](#4-backends)
+5. [CLI Commands](#5-cli-commands)
+6. [Exit Codes](#6-exit-codes)
+7. [State Recovery](#7-state-recovery)
+8. [Project Structure](#8-project-structure)
+9. [Logs](#9-logs)
+10. [Known Limitations](#10-known-limitations)
+11. [Troubleshooting](#11-troubleshooting)
 
 ---
 
@@ -88,7 +88,7 @@ cd my-project
 ```
 
 This creates a ready-to-use project structure with a template `ralph.yaml` and a sample prompt file.
-See [Project Structure](#project-structure) for full details.
+See [Project Structure](#8-project-structure) for full details.
 
 ### Edit your configuration
 
@@ -168,7 +168,8 @@ backend:
   flags:                      # Override default flags (optional; [] means no flags)
     - "-p"
     - "--dangerously-skip-permissions"
-  prompt_mode: "file"         # How to pass the prompt: "file" (as argument) or "stdin" (piped) (default: "file")
+  output_format: "text"        # Output format: "text" (default) or "stream-json" (Claude only)
+  prompt_mode: "stdin"        # How to pass the prompt: "stdin" (piped) or "file" (as argument) (per-backend default)
   timeout_seconds: 600        # Per-iteration timeout in seconds (default: 600)
 
 # --- Paths ---
@@ -209,7 +210,8 @@ If a field is omitted, the following defaults apply:
 | `orchestrator.retry_base_delay_seconds`      | `1.0`              |
 | `orchestrator.retry_max_delay_seconds`       | `60.0`             |
 | `backend.name`                               | `"claude"`         |
-| `backend.prompt_mode`                        | `"file"`           |
+| `backend.output_format`                      | `"text"`           |
+| `backend.prompt_mode`                        | per-backend        |
 | `backend.timeout_seconds`                    | `600`              |
 | `paths.state_dir`                            | `"state"`          |
 | `paths.logs_dir`                             | `"logs"`           |
@@ -242,6 +244,7 @@ delay = min(retry_base_delay_seconds * 2^(consecutive_errors - 1), retry_max_del
 ```
 
 For example, with the defaults (`base=1.0`, `max=60.0`):
+
 - 1st error: 1.0s delay
 - 2nd consecutive error: 2.0s delay
 - 3rd consecutive error: abort (if `max_consecutive_errors=3`)
@@ -271,7 +274,7 @@ that can be overridden in `ralph.yaml`.
 
 | Backend  | Command  | Default Flags                       | Prompt Mode                             |
 |----------|----------|-------------------------------------|-----------------------------------------|
-| `claude` | `claude` | `-p --dangerously-skip-permissions` | `file` (prompt path passed as argument) |
+| `claude` | `claude` | `-p --dangerously-skip-permissions` | `stdin` (prompt content piped to stdin) |
 | `gemini` | `gemini` | `--yolo`                            | `stdin` (prompt content piped to stdin) |
 | `codex`  | `codex`  | `--full-auto`                       | `file` (prompt path passed as argument) |
 
@@ -306,15 +309,25 @@ iteration timeouts in automated loops unless you configure Claude's project sett
 
 ### How prompt mode works
 
-- **`file`** -- The prompt file path is appended to the command as an argument. The backend CLI reads the file directly.
-  ```
-  claude -p --dangerously-skip-permissions prompts/phase-01.md
-  ```
+- **`stdin`** (default for Claude and Gemini) -- The prompt file content is read by Ralph and piped to the backend's
+  standard input. This is equivalent to `claude -p "$(cat prompt.md)"` and ensures the backend treats the content as
+  direct instructions to execute.
 
-- **`stdin`** -- The prompt file content is read by Ralph and piped to the backend's standard input.
   ```
+  cat prompts/phase-01.md | claude -p --dangerously-skip-permissions
   cat prompts/phase-01.md | gemini --yolo
   ```
+
+- **`file`** (default for Codex) -- The prompt file path is appended to the command as an argument.
+
+  ```
+  codex --full-auto prompts/phase-01.md
+  ```
+
+> **Why Claude uses `stdin`:** When Claude CLI receives a file path as a positional argument, it interprets the file as
+> a document to analyze rather than instructions to execute. Using `stdin` mode passes the prompt content directly,
+> which Claude interprets as actionable instructions. This is consistent with the standard Claude CLI usage pattern:
+> `claude -p "$(cat prompt.md)" --dangerously-skip-permissions`.
 
 ### Customizing a backend
 
@@ -346,9 +359,10 @@ backend:
 
 Ralph uses a registry-based Strategy pattern. To add a new backend:
 
-1. Create a new file in `ralph/adapters/backends/` extending `BaseBackend`.
-2. Set `_name`, `_default_command`, `_default_flags`, and `_default_prompt_mode`.
-3. Register it in `ralph/adapters/backends/__init__.py` in the `REGISTRY` dict.
+1. Add an entry to `_BACKEND_CONFIGS` in `ralph/adapters/backends/__init__.py` with `command`, `flags`, and
+   `prompt_mode` (use `"stdin"` unless the CLI tool requires a file path argument).
+2. If the backend supports stream-json output, add a `StreamProcessor` implementation and register it in
+   `get_backend()`.
 
 ### Process isolation and termination
 
@@ -400,6 +414,21 @@ monitor backend progress during long-running iterations.
 
 Use `--quiet` / `-q` to suppress this streaming output. Status messages (iteration headers, phase completions,
 errors) are always displayed regardless of this flag.
+
+#### Stream-JSON output (Claude only)
+
+When using the Claude backend, you can enable structured JSON streaming for richer
+execution metadata:
+
+```yaml
+backend:
+  name: "claude"
+  output_format: "stream-json"
+```
+
+This enables token-by-token streaming and captures execution metadata (cost, tokens,
+duration, tools used) in iteration log files. See [Stream-JSON Output](streaming.md)
+for full details.
 
 ### `ralph status`
 

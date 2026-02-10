@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from ralph.adapters.backends.base import BaseBackend
+from ralph.adapters.backends.subprocess import SubprocessBackend
 from ralph.adapters.verification.backend_verifier import BackendVerifier
 from ralph.app.orchestrator import Orchestrator
 from ralph.ports.config import OrchestratorConfig, PhaseConfig
@@ -20,13 +20,14 @@ from tests.mothers.state_mother import StateMother
 from tests.mothers.verification_mother import VerificationMother
 
 
-class EchoPhaseCompleteBackend(BaseBackend):
+def _echo_phase_complete_backend() -> SubprocessBackend:
     """Backend that echoes PHASE_COMPLETE via real subprocess."""
-
-    _name = "echo-phase"
-    _default_command = "echo"
-    _default_flags = ("-n", "PHASE_COMPLETE")
-    _default_prompt_mode = "file"
+    return SubprocessBackend(
+        name="echo-phase",
+        command="echo",
+        flags=("-n", "PHASE_COMPLETE"),
+        prompt_mode="file",
+    )
 
 
 class TestVerificationIntegration:
@@ -68,7 +69,7 @@ class TestVerificationIntegration:
     ) -> None:
         """Real echo backend + fake verifier that passes → exit 0."""
         config = self._make_config(tmp_path, prompt_file, verify_phases=True)
-        backend = EchoPhaseCompleteBackend()
+        backend = _echo_phase_complete_backend()
         verifier = VerificationMother.fake_passing(name="v-integration")
         state_mgr = StateMother.fake_manager()
 
@@ -92,7 +93,7 @@ class TestVerificationIntegration:
             verify_phases=True,
             on_verification_failure="abort",
         )
-        backend = EchoPhaseCompleteBackend()
+        backend = _echo_phase_complete_backend()
         verifier = VerificationMother.fake_failing(name="v-int-fail")
         state_mgr = StateMother.fake_manager()
 
@@ -110,7 +111,7 @@ class TestVerificationIntegration:
     ) -> None:
         """Status callback receives VERIFYING state during integration."""
         config = self._make_config(tmp_path, prompt_file, verify_phases=True)
-        backend = EchoPhaseCompleteBackend()
+        backend = _echo_phase_complete_backend()
         verifier = VerificationMother.fake_passing(name="v-int-status")
         state_mgr = StateMother.fake_manager()
         statuses: list[LoopStatus] = []
@@ -129,7 +130,7 @@ class TestVerificationIntegration:
     async def test_no_verifiers_backward_compat(self, tmp_path: Path, prompt_file: Path) -> None:
         """Without verifiers, echo backend still works normally (backward compat)."""
         config = self._make_config(tmp_path, prompt_file)
-        backend = EchoPhaseCompleteBackend()
+        backend = _echo_phase_complete_backend()
         state_mgr = StateMother.fake_manager()
 
         orch = Orchestrator(config=config, backend=backend, state_manager=state_mgr)
@@ -145,7 +146,7 @@ class TestBackendVerifierIntegration:
         prompt_file = tmp_path / "prompt.md"
         prompt_file.write_text("# Test")
         phase = PhaseConfig(id="test", prompt=prompt_file)
-        backend = EchoPhaseCompleteBackend()
+        backend = _echo_phase_complete_backend()
         verifier = BackendVerifier(backend, timeout=10)
 
         result = await verifier.verify(phase, "some output")

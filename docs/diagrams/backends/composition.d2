@@ -1,0 +1,190 @@
+# Backend Composition — After (ADR-018, ADR-019, ADR-020)
+# Ralph Orchestrator
+#
+# Palette: JRP DS (Sage, Fern, Moss, Slate)
+# New elements use Fern (#2d6a2d)
+
+direction: down
+
+title: "Ralph Orchestrator v0.7.0 — Backend Composition" {
+  style: {
+    font-size: 20
+    font-color: "#141a14"
+    bold: true
+  }
+}
+
+# --- Ports layer ---
+
+ports: "Ports (ralph/ports/)" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 8
+  }
+
+  backend_port: "BackendPort(Protocol)" {
+    style: {
+      fill: "#3a5a7a"
+      font-color: "#eaeff5"
+      border-radius: 4
+    }
+    "name: str"
+    "build_command()"
+    "execute()"
+  }
+
+  exec_metadata: "ExecutionMetadata" {
+    style: {
+      fill: "#3a5a7a"
+      font-color: "#eaeff5"
+      border-radius: 4
+    }
+    "model: str | None"
+    "input_tokens: int"
+    "output_tokens: int"
+    "cost_usd: float | None"
+    "duration_api_ms: int | None"
+    "tool_uses: tuple[str, ...]"
+  }
+}
+
+# --- Adapters layer ---
+
+adapters: "Adapters (ralph/adapters/backends/)" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 8
+  }
+
+  subprocess: "SubprocessBackend" {
+    style: {
+      fill: "#2d6a2d"
+      font-color: "#eaf0eb"
+      border-radius: 4
+      stroke: "#2d6a2d"
+      stroke-width: 2
+    }
+    "name: str"
+    "command: str"
+    "flags: tuple[str, ...]"
+    "prompt_mode: str"
+    "line_processor: ... | None"
+    ""
+    "execute()"
+    "_graceful_kill()"
+    "execution_metadata"
+  }
+
+  claude_stream: "ClaudeStreamProcessor" {
+    style: {
+      fill: "#2d6a2d"
+      font-color: "#eaf0eb"
+      border-radius: 4
+      stroke: "#2d6a2d"
+      stroke-width: 2
+    }
+    "process_line(raw_line) -> str"
+    "extra_flags() -> tuple"
+    "reset()"
+    "execution_metadata"
+  }
+
+  event_types: "Claude Event Types" {
+    style: {
+      fill: "#3d5a3d"
+      font-color: "#ebf0ec"
+      border-radius: 4
+    }
+    "StreamEvent"
+    "SystemInitEvent"
+    "TextDeltaEvent"
+    "AssistantMessageEvent"
+    "ResultEvent"
+    "parse_stream_line()"
+  }
+
+  factory: "get_backend()" {
+    style: {
+      fill: "#3d5a3d"
+      font-color: "#ebf0ec"
+      border-radius: 4
+    }
+    "name -> config"
+    "format -> processor"
+    "-> SubprocessBackend"
+  }
+
+  # Composition: processor injected into backend
+  subprocess -> claude_stream: "line_processor (DI)" {
+    style.stroke: "#2d6a2d"
+    style.stroke-width: 2
+  }
+
+  # Processor uses event types
+  claude_stream -> event_types: "uses" {
+    style.stroke: "#3d5a3d"
+  }
+
+  # Factory creates backend
+  factory -> subprocess: "creates" {
+    style.stroke: "#3d5a3d"
+    style.stroke-dash: 3
+  }
+}
+
+# --- Contracts ---
+
+# SubprocessBackend satisfies BackendPort
+adapters.subprocess -> ports.backend_port: "satisfies (structural)" {
+  style.stroke: "#3a5a7a"
+  style.stroke-dash: 5
+}
+
+# Processor produces ExecutionMetadata
+adapters.claude_stream -> ports.exec_metadata: "produces" {
+  style.stroke: "#3a5a7a"
+  style.stroke-dash: 5
+}
+
+# --- App layer ---
+
+app: "App (ralph/app/)" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 8
+  }
+
+  orchestrator: "Orchestrator" {
+    style: {
+      fill: "#3d5a3d"
+      font-color: "#ebf0ec"
+      border-radius: 4
+    }
+    "backend: BackendPort"
+    "run_loop()"
+  }
+}
+
+# Orchestrator depends on port, not adapter
+app.orchestrator -> ports.backend_port: "depends on" {
+  style.stroke: "#3a5a7a"
+  style.stroke-dash: 3
+}
+
+# --- Legend ---
+
+legend: "Legend" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 4
+    font-size: 12
+  }
+  "Fern (#2d6a2d) = New (ADR-018/019)"
+  "Sage (#3d5a3d) = Existing"
+  "Slate (#3a5a7a) = Contract (Port)"
+  "Dashed = Structural typing / DI"
+}

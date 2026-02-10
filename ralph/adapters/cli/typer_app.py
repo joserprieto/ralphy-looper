@@ -292,7 +292,7 @@ backend:
   # flags: ["-p", "--dangerously-skip-permissions"]
   #
   # Backend defaults:
-  #   claude: command=claude, flags=[-p, --dangerously-skip-permissions], mode=file
+  #   claude: command=claude, flags=[-p, --dangerously-skip-permissions], mode=stdin
   #   gemini: command=gemini, flags=[--yolo], mode=stdin
   #   codex:  command=codex,  flags=[--full-auto], mode=file
 
@@ -359,6 +359,7 @@ def _run_orchestrator(
         command=config.backend_command,
         flags=config.backend_flags,
         prompt_mode=config.backend_prompt_mode,
+        output_format=config.backend_output_format,
     )
     state_manager = FileStateManager(config.state_dir)
     log_port = FileIterationLogger(
@@ -378,7 +379,11 @@ def _run_orchestrator(
                     flags=config.backend_flags if vb_name == config.backend_name else None,
                     prompt_mode=config.backend_prompt_mode,
                 )
-                verifiers.append(BackendVerifier(vb, timeout=config.backend_timeout_seconds))
+                verifiers.append(
+                    BackendVerifier(
+                        vb, timeout=config.backend_timeout_seconds, work_dir=config.state_dir
+                    )
+                )
             except KeyError:
                 console.print(f"[bold yellow]Warning: Unknown verification backend: {vb_name}[/]")
 
@@ -413,6 +418,8 @@ def _run_orchestrator(
     print_banner(f"Ralph Loop - {phase.name or phase.id}")
     console.print(f"[dim]Backend: {backend.name}[/]")
     console.print(f"[dim]Prompt: {phase.prompt}[/]")
+    if config.backend_output_format == "stream-json":
+        console.print("[dim]Output format: stream-json[/]")
     console.print(f"[dim]Max iterations: {phase.max_iterations or config.max_iterations}[/]")
     if verifiers:
         console.print(f"[dim]Verification: {len(verifiers)} verifier(s)[/]")

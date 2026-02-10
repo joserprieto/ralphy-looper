@@ -240,6 +240,24 @@ format/check: check/venv ## Check code format without applying
 	@$(POETRY) run ruff format --check ralph/ tests/
 	$(call print_success,Format check passed)
 
+.PHONY: lint/shell
+lint/shell: ## Lint shell scripts (shellcheck)
+	$(call print_header,Linting Shell Scripts)
+	@shellcheck .github/scripts/ci/*.sh .github/scripts/issues/*.sh .github/scripts/issues/lib/*.sh tests/e2e/mock_backends/*.sh
+	$(call print_success,Shell lint passed)
+
+.PHONY: lint/md
+lint/md: ## Lint markdown files
+	$(call print_header,Linting Markdown Files)
+	@npx markdownlint-cli '**/*.md' --ignore CHANGELOG.md --ignore node_modules --ignore .venv
+	$(call print_success,Markdown lint passed)
+
+.PHONY: deps/check
+deps/check: check/venv ## Check for unused/missing dependencies
+	$(call print_header,Checking Dependencies)
+	@$(POETRY) run deptry .
+	$(call print_success,Dependency check passed)
+
 .PHONY: typecheck
 typecheck: check/venv ## Run type checker (mypy)
 	$(call print_header,Running Type Checker)
@@ -295,6 +313,7 @@ release/major: qa ## Create major release (0.3.0 -> 1.0.0)
 hooks/install: check/venv ## Install pre-commit hooks
 	$(call print_header,Installing Git Hooks)
 	@$(POETRY) run pre-commit install
+	@$(POETRY) run pre-commit install --hook-type commit-msg
 	@$(POETRY) run pre-commit install --hook-type pre-push
 	$(call print_success,Hooks installed)
 

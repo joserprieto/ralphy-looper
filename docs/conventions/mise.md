@@ -57,6 +57,7 @@ mise automatically activates the correct Python version when you `cd` into the p
 | **Poetry** | Python package dependencies (`pyproject.toml`) |
 
 They are complementary:
+
 1. `mise install` provides the correct Python 3.11 runtime
 2. `poetry install` installs project dependencies into a virtualenv using that Python
 

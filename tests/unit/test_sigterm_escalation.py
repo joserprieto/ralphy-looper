@@ -10,22 +10,18 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from ralph.adapters.backends.base import BaseBackend
-
-
-class StubBackend(BaseBackend):
-    """Concrete subclass for testing BaseBackend."""
-
-    _name = "stub"
-    _default_command = "stub"
-    _default_flags = ()
-    _default_prompt_mode = "file"
+from ralph.adapters.backends.subprocess import SubprocessBackend
 
 
 class TestSigtermEscalation:
     async def test_timeout_sends_sigterm_first(self) -> None:
         """On timeout, terminate() should be called before kill()."""
-        backend = StubBackend()
+        backend = SubprocessBackend(
+            name="stub",
+            command="stub",
+            flags=(),
+            prompt_mode="file",
+        )
 
         mock_process = AsyncMock()
         mock_process.terminate = MagicMock()
@@ -34,23 +30,20 @@ class TestSigtermEscalation:
         mock_process.returncode = 0
 
         with patch(
-            "ralph.adapters.backends.base.asyncio.create_subprocess_exec",
+            "ralph.adapters.backends.subprocess.asyncio.create_subprocess_exec",
             return_value=mock_process,
         ):
-            # Patch wait_for to: 1) timeout on communicate, 2) succeed on graceful wait
             call_count = 0
 
             async def mock_wait_for(coro: object, *, timeout: float) -> object:
                 nonlocal call_count
                 call_count += 1
                 if call_count == 1:
-                    # First call: communicate times out
                     raise TimeoutError
-                # Second call: graceful wait succeeds
                 return await mock_process.wait()
 
             with patch(
-                "ralph.adapters.backends.base.asyncio.wait_for",
+                "ralph.adapters.backends.subprocess.asyncio.wait_for",
                 side_effect=mock_wait_for,
             ):
                 output, exit_code = await backend.execute(Path("test.md"), timeout=5)
@@ -62,7 +55,12 @@ class TestSigtermEscalation:
 
     async def test_kill_after_sigterm_timeout(self) -> None:
         """If process doesn't exit after SIGTERM, escalate to SIGKILL."""
-        backend = StubBackend()
+        backend = SubprocessBackend(
+            name="stub",
+            command="stub",
+            flags=(),
+            prompt_mode="file",
+        )
 
         mock_process = AsyncMock()
         mock_process.terminate = MagicMock()
@@ -71,15 +69,15 @@ class TestSigtermEscalation:
         mock_process.returncode = -9
 
         with patch(
-            "ralph.adapters.backends.base.asyncio.create_subprocess_exec",
+            "ralph.adapters.backends.subprocess.asyncio.create_subprocess_exec",
             return_value=mock_process,
         ):
-            # Both wait_for calls timeout
+
             async def mock_wait_for(coro: object, *, timeout: float) -> object:
                 raise TimeoutError
 
             with patch(
-                "ralph.adapters.backends.base.asyncio.wait_for",
+                "ralph.adapters.backends.subprocess.asyncio.wait_for",
                 side_effect=mock_wait_for,
             ):
                 output, exit_code = await backend.execute(Path("test.md"), timeout=5)

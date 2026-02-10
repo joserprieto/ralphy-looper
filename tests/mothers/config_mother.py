@@ -57,7 +57,7 @@ class ConfigMother:
         phase_completion_signal: str = "PHASE_COMPLETE",
         backend_command: str | None = "echo",
         backend_flags: tuple[str, ...] | None = None,
-        backend_prompt_mode: str = "file",
+        backend_prompt_mode: str | None = "file",
         backend_timeout_seconds: int = 10,
         max_consecutive_errors: int = 3,
         health_check_interval_seconds: int = 30,

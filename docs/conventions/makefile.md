@@ -116,7 +116,7 @@ Every target must include a `## comment` after the target definition for the `ma
 ```makefile
 .PHONY: my/target
 my/target: check/venv ## One-line description of what this target does
-	@$(POETRY) run my-command
+ @$(POETRY) run my-command
 ```
 
 ### 3. Phony Declarations
@@ -126,7 +126,7 @@ All targets that do not produce a file must be declared `.PHONY`:
 ```makefile
 .PHONY: test/unit
 test/unit: check/venv ## Run unit tests only
-	@$(POETRY) run pytest tests/unit/ -v
+ @$(POETRY) run pytest tests/unit/ -v
 ```
 
 ### 4. Dependencies
@@ -141,9 +141,9 @@ test/unit: check/venv ## Run unit tests only
 ```makefile
 .PHONY: my/target
 my/target: check/venv ## Description
-	$(call print_header,Running My Target)
-	@$(POETRY) run some-command
-	$(call print_success,My target completed)
+ $(call print_header,Running My Target)
+ @$(POETRY) run some-command
+ $(call print_success,My target completed)
 ```
 
 ### 6. Silence and Prefixing

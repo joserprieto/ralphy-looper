@@ -1,0 +1,221 @@
+# Output Processing Strategy — Flow (ADR-019)
+# Ralph Orchestrator
+#
+# Palette: JRP DS (Sage, Fern, Moss, Slate, Honey)
+# Shows the Strategy pattern for output line processing
+
+direction: right
+
+title: "Ralph Orchestrator v0.7.0 — Output Processing Strategy" {
+  style: {
+    font-size: 20
+    font-color: "#141a14"
+    bold: true
+  }
+}
+
+# --- Factory (composition root) ---
+
+factory: "get_backend() — Composition Root" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 8
+  }
+
+  config: "Backend Config" {
+    style: {
+      fill: "#3d5a3d"
+      font-color: "#ebf0ec"
+      border-radius: 4
+    }
+    "name, command, flags"
+    "prompt_mode"
+  }
+
+  format_check: "output_format?" {
+    style: {
+      fill: "#8a7a2a"
+      font-color: "#f0efe6"
+      border-radius: 20
+    }
+  }
+
+  config -> format_check
+}
+
+# --- Two paths ---
+
+text_path: "text mode" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 8
+  }
+
+  no_processor: "line_processor = None" {
+    style: {
+      fill: "#3d5a3d"
+      font-color: "#ebf0ec"
+      border-radius: 4
+    }
+  }
+}
+
+stream_path: "stream-json mode" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 8
+  }
+
+  processor: "ClaudeStreamProcessor()" {
+    style: {
+      fill: "#2d6a2d"
+      font-color: "#eaf0eb"
+      border-radius: 4
+      stroke: "#2d6a2d"
+      stroke-width: 2
+    }
+  }
+}
+
+factory.format_check -> text_path.no_processor: "text" {
+  style.stroke: "#3d5a3d"
+}
+
+factory.format_check -> stream_path.processor: "stream-json" {
+  style.stroke: "#2d6a2d"
+  style.stroke-width: 2
+}
+
+# --- SubprocessBackend ---
+
+backend: "SubprocessBackend" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 8
+  }
+
+  init: "constructor(config, processor?)" {
+    style: {
+      fill: "#3a5a7a"
+      font-color: "#eaeff5"
+      border-radius: 4
+    }
+  }
+
+  loop: "stdout read loop" {
+    style: {
+      fill: "#3d5a3d"
+      font-color: "#ebf0ec"
+      border-radius: 4
+    }
+    "async for raw_line in process.stdout:"
+  }
+
+  branch: "processor?" {
+    style: {
+      fill: "#8a7a2a"
+      font-color: "#f0efe6"
+      border-radius: 20
+    }
+  }
+
+  identity: "display = line" {
+    style: {
+      fill: "#3d5a3d"
+      font-color: "#ebf0ec"
+      border-radius: 4
+    }
+  }
+
+  delegate: "display = processor.process_line(line)" {
+    style: {
+      fill: "#2d6a2d"
+      font-color: "#eaf0eb"
+      border-radius: 4
+      stroke: "#2d6a2d"
+      stroke-width: 2
+    }
+  }
+
+  init -> loop
+  loop -> branch
+  branch -> identity: "None" {
+    style.stroke: "#3d5a3d"
+  }
+  branch -> delegate: "present" {
+    style.stroke: "#2d6a2d"
+    style.stroke-width: 2
+  }
+}
+
+# Injection flow
+text_path.no_processor -> backend.init: "inject" {
+  style.stroke: "#3d5a3d"
+  style.stroke-dash: 3
+}
+
+stream_path.processor -> backend.init: "inject" {
+  style.stroke: "#2d6a2d"
+  style.stroke-dash: 3
+  style.stroke-width: 2
+}
+
+# --- Output ---
+
+output: "Result" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 8
+  }
+
+  text_out: "(output, exit_code)" {
+    style: {
+      fill: "#3d5a3d"
+      font-color: "#ebf0ec"
+      border-radius: 4
+    }
+  }
+
+  metadata: "execution_metadata" {
+    style: {
+      fill: "#3a5a7a"
+      font-color: "#eaeff5"
+      border-radius: 4
+    }
+    "model, tokens, cost"
+    "duration, tools"
+  }
+}
+
+backend.identity -> output.text_out {
+  style.stroke: "#3d5a3d"
+}
+
+backend.delegate -> output.text_out {
+  style.stroke: "#2d6a2d"
+}
+
+backend.delegate -> output.metadata: "accumulates" {
+  style.stroke: "#3a5a7a"
+  style.stroke-dash: 3
+}
+
+# --- Legend ---
+
+legend: "Legend" {
+  style: {
+    fill: "#ebf0ec"
+    font-color: "#141a14"
+    border-radius: 4
+    font-size: 12
+  }
+  "Fern (#2d6a2d) = Strategy path"
+  "Sage (#3d5a3d) = Default path"
+  "Honey (#8a7a2a) = Decision point"
+  "Slate (#3a5a7a) = Domain value"
+}

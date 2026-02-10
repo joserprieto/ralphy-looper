@@ -10,9 +10,43 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from ralph.ports.execution import ExecutionMetadata
 
 OutputCallback = Callable[[str], None]
+
+
+class StreamProcessor(Protocol):
+    """
+    Contract for structured output processing strategies.
+
+    Implementations parse backend-specific stream formats (e.g., NDJSON)
+    to extract display text and execution metadata.
+    """
+
+    @property
+    def execution_metadata(self) -> ExecutionMetadata | None:
+        """Return metadata accumulated during the last execution."""
+        ...
+
+    def extra_flags(self) -> tuple[str, ...]:
+        """Return extra CLI flags needed to enable structured output."""
+        ...
+
+    def reset(self) -> None:
+        """Reset internal state for a new execution."""
+        ...
+
+    def process_line(self, raw_line: str) -> str:
+        """
+        Process a raw output line.
+
+        Returns:
+            The text to be displayed/accumulated, or empty string to skip.
+        """
+        ...
 
 
 class BackendPort(Protocol):

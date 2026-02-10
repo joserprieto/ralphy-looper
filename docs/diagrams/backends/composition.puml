@@ -1,0 +1,150 @@
+@startuml backend-composition
+!theme plain
+title Ralph Orchestrator v0.7.0 — Backend Composition (ADR-018, ADR-019, ADR-020)
+
+skinparam {
+  BackgroundColor #fafcfa
+  DefaultFontName Inter
+  DefaultFontColor #141a14
+  DefaultFontSize 13
+  ClassFontName "JetBrains Mono"
+  ClassFontSize 12
+
+  PackageBorderColor #b4c2b6
+  PackageBackgroundColor #ebf0ec
+  PackageFontColor #141a14
+  PackageFontSize 14
+
+  InterfaceBorderColor #3a5a7a
+  InterfaceBackgroundColor #eaeff5
+  InterfaceHeaderBackgroundColor #3a5a7a
+  InterfaceFontColor #141a14
+  InterfaceHeaderFontColor #eaeff5
+
+  ArrowColor #3d5a3d
+  NoteBorderColor #3a5a7a
+  NoteBackgroundColor #eaeff5
+  NoteFontColor #141a14
+}
+
+package "Ports (ralph/ports/)" as ports #ebf0ec {
+  interface "BackendPort" as BP <<Protocol>> {
+    + name: str
+    + build_command(prompt_file): list[str]
+    + execute(prompt_file, timeout): tuple[str, int]
+  }
+
+  class "ExecutionMetadata" as EM <<frozen dataclass>> #eaeff5 {
+    + model: str | None
+    + input_tokens: int
+    + output_tokens: int
+    + cost_usd: float | None
+    + duration_api_ms: int | None
+    + tool_uses: tuple[str, ...]
+  }
+}
+
+package "Adapters (ralph/adapters/backends/)" as adapters #ebf0ec {
+  class "SubprocessBackend" as SB <<new>> {
+    + name: str
+    + command: str
+    + flags: tuple[str, ...]
+    + prompt_mode: str
+    - line_processor: ClaudeStreamProcessor | None
+    ..
+    + execute()
+    + execution_metadata
+    - _graceful_kill()
+  }
+
+  class "ClaudeStreamProcessor" as CSP <<new / Strategy>> {
+    + process_line(raw_line): str
+    + extra_flags(): tuple[str, ...]
+    + reset()
+    + execution_metadata: ExecutionMetadata | None
+  }
+
+  class "Claude Event Types" as CET <<internal>> {
+    + StreamEvent
+    + SystemInitEvent
+    + TextDeltaEvent
+    + AssistantMessageEvent
+    + ResultEvent
+    + parse_stream_line()
+  }
+
+  class "get_backend()" as FAC <<factory>> {
+    + name → config dict
+    + format → processor
+    → SubprocessBackend
+  }
+}
+
+skinparam class {
+  BackgroundColor<<new>> #eaf0eb
+  BorderColor<<new>> #2d6a2d
+  HeaderBackgroundColor<<new>> #2d6a2d
+  FontColor<<new>> #141a14
+  HeaderFontColor<<new>> #eaf0eb
+
+  BackgroundColor<<internal>> #ebf0ec
+  BorderColor<<internal>> #3d5a3d
+  HeaderBackgroundColor<<internal>> #3d5a3d
+  FontColor<<internal>> #141a14
+  HeaderFontColor<<internal>> #ebf0ec
+
+  BackgroundColor<<factory>> #ebf0ec
+  BorderColor<<factory>> #3d5a3d
+  HeaderBackgroundColor<<factory>> #3d5a3d
+  FontColor<<factory>> #141a14
+  HeaderFontColor<<factory>> #ebf0ec
+}
+
+package "App (ralph/app/)" as app #ebf0ec {
+  class "Orchestrator" as ORC <<existing>> #ebf0ec {
+    - backend: BackendPort
+    + run_loop()
+  }
+}
+
+skinparam class {
+  BackgroundColor<<existing>> #ebf0ec
+  BorderColor<<existing>> #3d5a3d
+  HeaderBackgroundColor<<existing>> #3d5a3d
+  FontColor<<existing>> #141a14
+  HeaderFontColor<<existing>> #ebf0ec
+}
+
+' Relationships
+SB ..|> BP : satisfies\n(structural)
+SB o--> CSP : line_processor\n(DI, optional)
+CSP --> CET : uses
+CSP ..> EM : produces
+FAC ..> SB : creates
+ORC --> BP : depends on
+
+note bottom of SB
+  **Single class** for all CLI backends.
+  Identity via constructor params,
+  not class hierarchy.
+  ——
+  Claude, Gemini, Codex = same class,
+  different configuration.
+end note
+
+note right of CSP
+  **Concrete Strategy** (no Port).
+  Fowler: "Three strikes and
+  you refactor." N=1 today.
+  ——
+  Port extracted at N=2.
+end note
+
+legend right
+  | Color | Meaning |
+  | <back:#2d6a2d><color:#eaf0eb> Fern </color></back> | New (ADR-018/019/020) |
+  | <back:#3d5a3d><color:#ebf0ec> Sage </color></back> | Existing |
+  | <back:#3a5a7a><color:#eaeff5> Slate </color></back> | Contract / Domain value |
+endlegend
+
+@enduml

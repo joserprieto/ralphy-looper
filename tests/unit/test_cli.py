@@ -4,6 +4,7 @@ Tests for CLI interface.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -221,6 +222,7 @@ class TestQuietFlag:
             capture_output=True,
             text=True,
             timeout=10,
+            env={**os.environ, "NO_COLOR": "1"},
         )
         assert result.returncode == 0
         assert "--quiet" in result.stdout
@@ -232,8 +234,68 @@ class TestQuietFlag:
             capture_output=True,
             text=True,
             timeout=10,
+            env={**os.environ, "NO_COLOR": "1"},
         )
         assert "-q" in result.stdout
+
+
+class TestOutputFormatWiring:
+    """Tests for output_format forwarding to backend."""
+
+    def test_output_format_forwarded_to_backend(self, tmp_path: Path) -> None:
+        """output_format from config is passed to get_backend."""
+        from unittest.mock import patch
+
+        from ralph.adapters.cli.typer_app import _run_orchestrator
+        from ralph.ports.config import OrchestratorConfig, PhaseConfig
+
+        prompt_file = tmp_path / "prompt.md"
+        prompt_file.write_text("# Test")
+
+        config = OrchestratorConfig(
+            phases=(PhaseConfig(id="test", prompt=prompt_file, name="Test", max_iterations=1),),
+            backend_name="claude",
+            backend_command="echo",
+            backend_flags=(),
+            backend_output_format="stream-json",
+            max_iterations=1,
+            state_dir=tmp_path / "state",
+            logs_dir=tmp_path / "logs",
+            output_dir=tmp_path / "output",
+        )
+
+        captured_kwargs: dict = {}
+
+        original_get_backend = None
+        import ralph.adapters.backends as backends_mod
+
+        original_get_backend = backends_mod.get_backend
+
+        def mock_get_backend(*args, **kwargs):
+            captured_kwargs.update(kwargs)
+            return original_get_backend(
+                *args,
+                **{k: v for k, v in kwargs.items() if k != "output_format"},
+                output_format="text",
+            )
+
+        with (
+            patch.object(
+                __import__("ralph.adapters.cli.typer_app", fromlist=["console"]).console,
+                "print",
+            ),
+            patch(
+                "ralph.adapters.cli.typer_app.asyncio.run",
+                return_value=0,
+            ),
+            patch(
+                "ralph.adapters.cli.typer_app.get_backend",
+                side_effect=mock_get_backend,
+            ),
+        ):
+            _run_orchestrator(config)
+
+        assert captured_kwargs.get("output_format") == "stream-json"
 
 
 class TestSkipVerificationFlag:
@@ -246,6 +308,7 @@ class TestSkipVerificationFlag:
             capture_output=True,
             text=True,
             timeout=10,
+            env={**os.environ, "NO_COLOR": "1"},
         )
         assert result.returncode == 0
         assert "--skip-verification" in result.stdout

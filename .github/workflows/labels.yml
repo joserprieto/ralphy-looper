@@ -1,0 +1,37 @@
+# ====================================================================================
+# Labels Sync Workflow - Ralph Orchestrator
+# ====================================================================================
+#
+# Synchronizes GitHub labels from .github/config/labels.json on push to main.
+# Uses EndBug/label-sync to create/update/delete labels as defined in the config.
+#
+# Security: This workflow only reads a static config file checked into the repo.
+# No user-controllable inputs are used in run: commands.
+#
+# ====================================================================================
+
+name: Sync Labels
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/config/labels.json'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  sync:
+    name: Sync Labels
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Sync labels
+        uses: EndBug/label-sync@v2
+        with:
+          config-file: .github/config/labels.json
+          delete-other-labels: false

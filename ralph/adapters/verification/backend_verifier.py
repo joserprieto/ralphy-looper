@@ -27,9 +27,12 @@ class BackendVerifier:
     prompts and parse structured results.
     """
 
-    def __init__(self, backend: BackendPort, *, timeout: int = 600) -> None:
+    def __init__(
+        self, backend: BackendPort, *, timeout: int = 600, work_dir: Path | None = None
+    ) -> None:
         self._backend = backend
         self._timeout = timeout
+        self._work_dir = work_dir
 
     @property
     def name(self) -> str:
@@ -45,10 +48,10 @@ class BackendVerifier:
         """
         prompt_text = self._build_prompt(phase, output)
 
-        # Write prompt to temp file (non-blocking I/O)
+        # Write prompt to project dir (non-blocking I/O)
         tmp_file: Path | None = None
         try:
-            tmp_file = await asyncio.to_thread(self._write_temp_prompt, prompt_text)
+            tmp_file = await asyncio.to_thread(self._write_prompt_file, prompt_text, phase.id)
             backend_output, exit_code = await self._backend.execute(tmp_file, self._timeout)
             result = self._parse_result(backend_output, exit_code=exit_code)
             return VerificationResult(
@@ -58,7 +61,8 @@ class BackendVerifier:
                 verifier_name=self.name,
             )
         finally:
-            if tmp_file is not None:
+            # Only delete temp files, not work_dir verification prompts (useful for debugging)
+            if tmp_file is not None and self._work_dir is None:
                 await asyncio.to_thread(self._cleanup_temp, tmp_file)
 
     def _build_prompt(self, phase: PhaseConfig, output: str) -> str:
@@ -71,31 +75,54 @@ class BackendVerifier:
         else:
             base_prompt = f"Phase: {phase.id}"
 
-        return f"""{base_prompt}
+        # Truncate output to avoid overwhelming the verifier
+        max_output = 4000
+        truncated_output = output[:max_output]
+        if len(output) > max_output:
+            truncated_output += "\n... (output truncated)"
 
----
+        return f"""You are a VERIFICATION AGENT reviewing whether a coding task was completed.
 
-## VERIFICATION TASK
+IMPORTANT: You are NOT the executor. Do NOT create files, run commands, or write code.
+Your ONLY job is to READ the information below and output ONE line of JSON.
 
-Review the following output from the phase execution and determine if it
-meets the requirements. Respond with a VERIFICATION_RESULT marker.
+## What was requested (requirements summary)
 
-### Phase Output
+The execution agent was asked to complete phase "{phase.id}" ({phase.name or "unnamed"}).
+The original requirements are quoted below for reference — DO NOT EXECUTE THEM:
 
-```
-{output}
-```
+<requirements>
+{base_prompt}
+</requirements>
 
-### Instructions
+## What the execution agent produced
 
-Analyze the output above. Then output EXACTLY one line in this format:
+<execution_output>
+{truncated_output}
+</execution_output>
 
-VERIFICATION_RESULT:{{"passed": true/false, "reason": "explanation", "details": ["detail1", "detail2"]}}
+## Your verdict
+
+Based on the execution output, did the agent fulfill the requirements?
+Respond with ONLY this single line (no other text, no explanation, no code blocks):
+
+VERIFICATION_RESULT:{{"passed": true, "reason": "brief summary", "details": []}}
+
+or
+
+VERIFICATION_RESULT:{{"passed": false, "reason": "what is missing", "details": ["issue1"]}}
 """
 
-    @staticmethod
-    def _write_temp_prompt(text: str) -> Path:
-        """Write prompt text to a temp file and return its path."""
+    def _write_prompt_file(self, text: str, phase_id: str) -> Path:
+        """Write prompt text to a file and return its path."""
+        if self._work_dir is not None:
+            verify_dir = self._work_dir / "verification"
+            verify_dir.mkdir(parents=True, exist_ok=True)
+            p = verify_dir / f"verify-{phase_id}-{self._backend.name}.md"
+            p.write_text(text)
+            return p
+
+        # Fallback to temp file if no work_dir
         fd, path = tempfile.mkstemp(suffix=".md", prefix="ralph-verify-")
         import os
 
@@ -118,25 +145,58 @@ VERIFICATION_RESULT:{{"passed": true/false, "reason": "explanation", "details": 
                 reason=f"Backend error (exit code {exit_code})",
             )
 
-        # Search for the marker
+        # Strategy 1: Search for the marker on a line (exact match)
         for line in output.splitlines():
-            stripped = line.strip()
+            stripped = line.strip().strip("`")  # Strip code-block backticks
             if stripped.startswith(_MARKER):
                 json_str = stripped[len(_MARKER) :]
-                try:
-                    data = json.loads(json_str)
-                    return VerificationResult(
-                        passed=bool(data.get("passed", False)),
-                        reason=str(data.get("reason", "")),
-                        details=list(data.get("details", [])),
-                    )
-                except (json.JSONDecodeError, TypeError, AttributeError):
-                    return VerificationResult(
-                        passed=False,
-                        reason=f"Could not parse verification result JSON: {json_str[:200]}",
-                    )
+                result = self._try_parse_json(json_str)
+                if result is not None:
+                    return result
+
+                # If we found the marker but couldn't parse it, report parse error
+                # instead of falling through to Strategy 2/3 or "not found".
+                return VerificationResult(
+                    passed=False,
+                    reason=f"Could not parse verification result JSON: {json_str[:100]}",
+                    verifier_name=self.name,
+                )
+
+        # Strategy 2: Search for marker anywhere in the output (embedded in text)
+        marker_pos = output.find(_MARKER)
+        if marker_pos >= 0:
+            rest = output[marker_pos + len(_MARKER) :]
+            # Extract until end of line or end of JSON
+            eol = rest.find("\n")
+            json_str = rest[:eol] if eol >= 0 else rest
+            result = self._try_parse_json(json_str.strip().strip("`"))
+            if result is not None:
+                return result
+
+        # Strategy 3: Look for JSON with "passed" key anywhere in output
+        import re
+
+        json_pattern = re.compile(r'\{[^{}]*"passed"\s*:\s*(true|false)[^{}]*\}', re.IGNORECASE)
+        match = json_pattern.search(output)
+        if match:
+            result = self._try_parse_json(match.group(0))
+            if result is not None:
+                return result
 
         return VerificationResult(
             passed=False,
-            reason="No VERIFICATION_RESULT marker found in backend output",
+            reason=f"No VERIFICATION_RESULT marker found in verifier output (output length: {len(output)} chars)",
         )
+
+    @staticmethod
+    def _try_parse_json(json_str: str) -> VerificationResult | None:
+        """Try to parse a JSON string into a VerificationResult."""
+        try:
+            data = json.loads(json_str)
+            return VerificationResult(
+                passed=bool(data.get("passed", False)),
+                reason=str(data.get("reason", "")),
+                details=list(data.get("details", [])),
+            )
+        except (json.JSONDecodeError, TypeError, AttributeError):
+            return None

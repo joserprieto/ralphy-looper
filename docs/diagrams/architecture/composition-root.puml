@@ -1,0 +1,140 @@
+@startuml composition-root
+!theme plain
+title Ralph Orchestrator v0.7.0 — Composition Root (DI Wiring)
+
+skinparam {
+  BackgroundColor #fafcfa
+  DefaultFontName Inter
+  DefaultFontColor #141a14
+  DefaultFontSize 13
+  SequenceMessageFontName "JetBrains Mono"
+  SequenceMessageFontSize 11
+
+  ParticipantBorderColor #3d5a3d
+  ParticipantBackgroundColor #ebf0ec
+  ParticipantFontColor #141a14
+  ParticipantFontName "JetBrains Mono"
+
+  SequenceLifeLineBorderColor #b4c2b6
+  SequenceGroupBorderColor #8a7a2a
+  SequenceGroupBackgroundColor #f0efe6
+  SequenceGroupHeaderFontColor #141a14
+  SequenceDividerBackgroundColor #ebf0ec
+  SequenceDividerFontColor #141a14
+  SequenceBoxBorderColor #b4c2b6
+  SequenceBoxBackgroundColor #ebf0ec
+
+  ArrowColor #3d5a3d
+  NoteBorderColor #3a5a7a
+  NoteBackgroundColor #eaeff5
+  NoteFontColor #141a14
+}
+
+box "Composition Root\n(only place that knows concrete types)" #f0efe6
+  participant "CLI (Typer)" as CLI
+  participant "get_backend()" as FAC
+end box
+
+box "Adapters\n(created here, used via Ports)" #eaf0eb
+  participant "YamlConfigLoader" as YCL
+  participant "FileStateManager" as FSM
+  participant "FileIterationLogger" as FIL
+  participant "SubprocessBackend" as SB
+  participant "ClaudeStream\nProcessor" as CSP
+  participant "BackendVerifier" as BV
+end box
+
+box "App\n(receives only Port types)" #ebf0ec
+  participant "Orchestrator" as ORC
+end box
+
+== 1. Load Configuration ==
+
+CLI -> YCL ** : YamlConfigLoader(config_path)
+CLI -> YCL : load()
+YCL --> CLI : config: OrchestratorConfig
+
+note over YCL
+  Satisfies **ConfigPort**
+  via structural subtyping
+end note
+
+== 2. Create State Manager ==
+
+CLI -> FSM ** : FileStateManager(state_dir)
+
+note over FSM
+  Satisfies **StatePort**
+end note
+
+== 3. Create Logger ==
+
+CLI -> FIL ** : FileIterationLogger(log_dir)
+
+note over FIL
+  Satisfies **IterationLogPort**
+end note
+
+== 4. Create Backend (with optional Strategy) ==
+
+CLI -> FAC : get_backend(\n  name=config.backend,\n  output_format=config.output_format,\n  ...)
+
+group #f0efe6 Decision: output_format?
+  FAC -> FAC : output_format == "stream-json"?
+
+  alt stream-json
+    FAC -> CSP ** : ClaudeStreamProcessor()
+    FAC -> SB ** : SubprocessBackend(\n  name, command, flags,\n  prompt_mode,\n  line_processor=**CSP**\n)
+  else text (default)
+    FAC -> SB ** : SubprocessBackend(\n  name, command, flags,\n  prompt_mode,\n  line_processor=**None**\n)
+  end
+end
+
+FAC --> CLI : backend: BackendPort
+
+note over SB
+  Satisfies **BackendPort**
+end note
+
+== 5. Create Verifiers ==
+
+CLI -> BV ** : BackendVerifier(\n  verify_backend,\n  verify_prompt)
+
+note over BV
+  Satisfies **VerificationPort**
+end note
+
+== 6. Wire into Orchestrator ==
+
+CLI -> ORC ** : Orchestrator(\n  backend=backend,\n  state=state_manager,\n  logger=logger,\n  config=config,\n  verifiers=[verifier]\n)
+
+note over ORC #eaeff5
+  **Orchestrator only sees Port types.**
+  It does not know:
+  - Which backend implementation
+  - Whether a processor is injected
+  - What file format the state uses
+  ——
+  All decisions were made HERE,
+  in the Composition Root.
+end note
+
+== 7. Run ==
+
+CLI -> ORC : run_loop()
+
+note over CLI
+  The CLI is the **only module** that
+  imports concrete adapter classes.
+  Everything else depends on Ports.
+end note
+
+legend right
+  | Color | Meaning |
+  | <back:#8a7a2a><color:#f0efe6> Honey </color></back> | Composition Root (knows concretions) |
+  | <back:#2d6a2d><color:#eaf0eb> Fern </color></back> | Adapters (concrete implementations) |
+  | <back:#3d5a3d><color:#ebf0ec> Sage </color></back> | App (depends on abstractions only) |
+  | <back:#3a5a7a><color:#eaeff5> Slate </color></back> | Ports (contracts) |
+endlegend
+
+@enduml

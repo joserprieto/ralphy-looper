@@ -73,6 +73,7 @@ If the prompt instructs Claude to use subagents, it may or may not work dependin
 ### Recommended Changes
 
 1. **Add `--allowedTools` flag** to claude invocation:
+
    ```python
    ALLOWED_TOOLS = "Task,Read,Edit,Write,Bash,Grep,Glob,WebFetch,WebSearch"
 
@@ -84,6 +85,7 @@ If the prompt instructs Claude to use subagents, it may or may not work dependin
    ```
 
 2. **Document subagent usage in prompts**:
+
    ```markdown
    ## Execution Strategy
 
