@@ -6,7 +6,7 @@
 
 ## Context
 
-The Ralph Orchestrator runs long-lived loops that may execute for minutes or hours, invoking AI backends dozens of times
+The Ralphy Looper runs long-lived loops that may execute for minutes or hours, invoking AI backends dozens of times
 per phase. The process can be interrupted at any time by:
 
 - User pressing Ctrl+C (SIGINT).

@@ -3,7 +3,7 @@
  *
  * Bump files : .semver, pyproject.toml, ralph/__init__.py, Makefile
  * Changelog  : CHANGELOG.md  (via Handlebars templates in .changelog-templates/)
- * Repo       : https://github.com/joserprieto/ralph-orchestrator
+ * Repo       : https://github.com/joserprieto/ralphy-looper
  *
  * Usage:
  *   npx commit-and-tag-version                # auto-detect bump
@@ -19,12 +19,12 @@ const tpl = (name) =>
 
 const config = {
   // ── Tag & commit ────────────────────────────────────────────────────
-  header: "# Changelog\n\nAll notable changes to **ralph-orchestrator** will be documented in this file.\n\nThe format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).\n",
+  header: "# Changelog\n\nAll notable changes to **ralphy-looper** will be documented in this file.\n\nThe format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).\n",
   tagPrefix: "v",
-  commitUrlFormat: "https://github.com/joserprieto/ralph-orchestrator/commit/{{hash}}",
+  commitUrlFormat: "https://github.com/joserprieto/ralphy-looper/commit/{{hash}}",
   compareUrlFormat:
-    "https://github.com/joserprieto/ralph-orchestrator/compare/{{previousTag}}...{{currentTag}}",
-  issueUrlFormat: "https://github.com/joserprieto/ralph-orchestrator/issues/{{id}}",
+    "https://github.com/joserprieto/ralphy-looper/compare/{{previousTag}}...{{currentTag}}",
+  issueUrlFormat: "https://github.com/joserprieto/ralphy-looper/issues/{{id}}",
   userUrlFormat: "https://github.com/{{user}}",
   releaseCommitMessageFormat: "chore(release): {{currentTag}}",
 

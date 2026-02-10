@@ -1,6 +1,6 @@
 @startuml sequence-stream-json
 !theme plain
-title Ralph Orchestrator v0.7.0 — Execution Sequence Stream-JSON Mode (Strategy)
+title Ralphy Looper v0.7.0 — Execution Sequence Stream-JSON Mode (Strategy)
 
 skinparam {
   BackgroundColor #fafcfa

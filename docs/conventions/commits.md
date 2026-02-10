@@ -38,7 +38,7 @@ Every commit message must conform to the format defined here.
 
 ## Scopes
 
-Use the following scopes specific to ralph-orchestrator:
+Use the following scopes specific to ralphy-looper:
 
 | Scope          | Applies To                                                                          |
 |----------------|-------------------------------------------------------------------------------------|

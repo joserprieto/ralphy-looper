@@ -1,14 +1,14 @@
 [tool.poetry]
-name = "ralph-orchestrator"
+name = "ralphy-looper"
 version = "0.7.0"
 description = "AI coding assistant loop orchestrator"
 authors = ["Jose R. Prieto <hi@joserprieto.es>"]
 license = "MIT"
 readme = "README.md"
 packages = [{ include = "ralph" }]
-homepage = "https://github.com/joserprieto/ralph-orchestrator"
-repository = "https://github.com/joserprieto/ralph-orchestrator"
-documentation = "https://github.com/joserprieto/ralph-orchestrator/blob/main/docs/usage.md"
+homepage = "https://github.com/joserprieto/ralphy-looper"
+repository = "https://github.com/joserprieto/ralphy-looper"
+documentation = "https://github.com/joserprieto/ralphy-looper/blob/main/docs/usage.md"
 keywords = ["orchestrator", "ai", "coding-assistant", "asyncio", "hexagonal-architecture"]
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -71,3 +71,10 @@ python_files = ["test_*.py"]
 python_functions = ["test_*"]
 addopts = "-v --tb=short"
 asyncio_mode = "auto"
+
+[tool.coverage.run]
+source = ["ralph"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 80

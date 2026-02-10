@@ -1,6 +1,6 @@
 # Documentation Conventions
 
-This document defines the standards for writing and organizing documentation in ralph-orchestrator.
+This document defines the standards for writing and organizing documentation in ralphy-looper.
 
 ## Markdown Style Guide
 

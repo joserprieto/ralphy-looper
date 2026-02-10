@@ -1,6 +1,6 @@
 @startuml composition-root
 !theme plain
-title Ralph Orchestrator v0.7.0 — Composition Root (DI Wiring)
+title Ralphy Looper v0.7.0 — Composition Root (DI Wiring)
 
 skinparam {
   BackgroundColor #fafcfa

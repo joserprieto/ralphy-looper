@@ -1,1 +1,1 @@
-"""Integration tests for Ralph Orchestrator."""
+"""Integration tests for Ralphy Looper."""

@@ -1,5 +1,5 @@
 # ==================================================================================== #
-# PROJECT: Ralph Orchestrator
+# PROJECT: Ralphy Looper
 # DESCRIPTION: AI coding assistant loop orchestrator - wrapper entry point
 # ==================================================================================== #
 
@@ -11,7 +11,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 # Project metadata
-PROJECT_NAME := Ralph Orchestrator
+PROJECT_NAME := Ralphy Looper
 VERSION := 0.7.0
 
 # Tool configuration

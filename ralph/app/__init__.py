@@ -1,7 +1,7 @@
 """
 Application layer - Core orchestration logic.
 
-This layer contains the business logic of the Ralph Orchestrator.
+This layer contains the business logic of the Ralphy Looper.
 It depends ONLY on ports (Protocols) - never on concrete adapters.
 """
 

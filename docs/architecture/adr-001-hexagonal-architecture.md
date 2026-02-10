@@ -6,7 +6,7 @@
 
 ## Context
 
-Ralph Orchestrator needs a clean separation between business logic (the orchestration loop, state transitions, phase
+Ralphy Looper needs a clean separation between business logic (the orchestration loop, state transitions, phase
 management) and infrastructure concerns (which LLM backend to call, how to persist state, how to load configuration, how
 to render CLI output). Without this separation, the orchestrator would be tightly coupled to specific tools, making it
 difficult to:

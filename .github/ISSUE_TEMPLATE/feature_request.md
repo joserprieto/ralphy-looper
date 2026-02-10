@@ -1,6 +1,6 @@
 ---
 name: Feature Request
-about: Suggest a new feature or enhancement for Ralph Orchestrator
+about: Suggest a new feature or enhancement for Ralphy Looper
 title: "[FEATURE] "
 labels: enhancement
 assignees: ""

@@ -1,6 +1,6 @@
 {
   "private": true,
-  "description": "Release tooling for ralph-orchestrator",
+  "description": "Release tooling for ralphy-looper",
   "devDependencies": {
     "commit-and-tag-version": "^12.5.0"
   }

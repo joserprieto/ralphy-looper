@@ -4,8 +4,8 @@
 
 | Version | Supported          |
 |---------|--------------------|
-| 0.4.x   | :white_check_mark: |
-| < 0.4   | :x:                |
+| 0.7.x   | :white_check_mark: |
+| < 0.7   | :x:                |
 
 ## Reporting a Vulnerability
 
@@ -14,7 +14,7 @@
 Use one of these private channels:
 
 1. **GitHub Security Advisories** (preferred) — Report via
-   [Private vulnerability reporting](https://github.com/joserprieto/ralph-orchestrator/security/advisories/new)
+   [Private vulnerability reporting](https://github.com/joserprieto/ralphy-looper/security/advisories/new)
    in this repository's Security tab.
 2. **Email** — Send details to `hi@joserprieto.es`.
 
@@ -31,7 +31,7 @@ within 48 hours, please follow up via the other channel.
 
 ## Scope
 
-Ralph Orchestrator **executes arbitrary shell commands** as subprocesses
+Ralphy Looper **executes arbitrary shell commands** as subprocesses
 (Claude, Gemini, Codex, or any configured backend). This is by design — it
 is an automation tool, not a sandbox.
 
@@ -60,3 +60,15 @@ The following are considered **out of scope**:
 - Keep dependencies updated via `poetry update`.
 - Run Ralph in an isolated environment (container, VM, or dedicated user).
 - Do not store secrets in `ralph.yaml` or prompt files.
+
+### Verification Prompt Files
+
+When phase verification is enabled (`verify_phases: true`), Ralph writes verification
+prompts to `<state_dir>/verification/`. These files contain:
+
+- The original phase prompt (requirements)
+- A truncated excerpt of the execution output (max 4,000 chars)
+
+These files are **not deleted** after verification (useful for debugging). If execution
+output may contain sensitive data, periodically clean the verification directory or
+configure `state_dir` to point to a temporary location.

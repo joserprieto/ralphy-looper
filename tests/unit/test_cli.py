@@ -5,6 +5,7 @@ Tests for CLI interface.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -14,6 +15,11 @@ from typer.testing import CliRunner
 from ralph.adapters.cli.typer_app import app
 
 runner = CliRunner()
+
+
+def _strip_ansi(text: str) -> str:
+    """Remove ANSI escape sequences from text."""
+    return re.sub(r"\x1b\[[0-9;]*m", "", text)
 
 
 class TestCLI:
@@ -225,7 +231,7 @@ class TestQuietFlag:
             env={**os.environ, "NO_COLOR": "1"},
         )
         assert result.returncode == 0
-        assert "--quiet" in result.stdout
+        assert "--quiet" in _strip_ansi(result.stdout)
 
     def test_run_quiet_short_flag(self) -> None:
         """The -q short flag should be available."""
@@ -236,7 +242,7 @@ class TestQuietFlag:
             timeout=10,
             env={**os.environ, "NO_COLOR": "1"},
         )
-        assert "-q" in result.stdout
+        assert "-q" in _strip_ansi(result.stdout)
 
 
 class TestOutputFormatWiring:
@@ -311,7 +317,7 @@ class TestSkipVerificationFlag:
             env={**os.environ, "NO_COLOR": "1"},
         )
         assert result.returncode == 0
-        assert "--skip-verification" in result.stdout
+        assert "--skip-verification" in _strip_ansi(result.stdout)
 
     def test_exit_code_6_reported(self, tmp_path: Path) -> None:
         """Exit code 6 should report verification failure in run command."""

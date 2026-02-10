@@ -1,6 +1,6 @@
 @startuml strategy
 !theme plain
-title Ralph Orchestrator v0.7.0 — Strategy Pattern (consistent application)
+title Ralphy Looper v0.7.0 — Strategy Pattern (consistent application)
 
 skinparam {
   BackgroundColor #fafcfa

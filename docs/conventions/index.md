@@ -1,6 +1,6 @@
 # Conventions Hub
 
-This directory contains all project conventions for **ralph-orchestrator**. Every contributor and automated tool should
+This directory contains all project conventions for **ralphy-looper**. Every contributor and automated tool should
 follow these standards to keep the project consistent.
 
 ## Convention Documents
@@ -15,6 +15,7 @@ follow these standards to keep the project consistent.
 | [hooks.md](hooks.md)                 | Git hooks (pre-commit, pre-push)   | After cloning or when hooks misbehave               |
 | [documentation.md](documentation.md) | Documentation conventions          | When writing or organizing documentation            |
 | [testing.md](testing.md)             | Testing strategy and conventions   | When writing or running tests                       |
+| [poetry.md](poetry.md)               | Dependency management with Poetry   | When adding dependencies or setting up dev environment |
 | [mise.md](mise.md)                   | Python version management with mise | After cloning or when setting up dev environment   |
 
 ## Quick Reference
@@ -43,7 +44,7 @@ Docs format:      Markdown, kebab-case filenames, ATX headings
 | `ci`       | CI/CD configuration                    | --    |
 | `chore`    | Maintenance tasks                      | --    |
 
-### Scopes for ralph-orchestrator
+### Scopes for ralphy-looper
 
 | Scope          | Layer / Component                                                         |
 |----------------|---------------------------------------------------------------------------|

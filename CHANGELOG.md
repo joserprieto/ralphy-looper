@@ -1,16 +1,16 @@
 # Changelog
 
-All notable changes to **ralph-orchestrator** will be documented in this file.
+All notable changes to **ralphy-looper** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [0.7.0](https://github.com/joserprieto/ralph-orchestrator/compare/v0.6.0...v0.7.0) (2026-02-10)
+## [0.7.0](https://github.com/joserprieto/ralphy-looper/compare/v0.6.0...v0.7.0) (2026-02-10)
 
 ### Features
 
-* stream-json output, composition-based backends, and multi-agent verification ([9ff008b]())
+* stream-json output, composition-based backends, and multi-agent verification ([9ff008b](https://github.com/joserprieto/ralphy-looper/commit/9ff008b))
 
-## [0.6.0](https://github.com/joserprieto/ralph-orchestrator/compare/v0.5.0...v0.6.0) (2026-02-09)
+## [0.6.0](https://github.com/joserprieto/ralphy-looper/compare/v0.5.0...v0.6.0) (2026-02-09)
 
 ### Added
 
@@ -39,7 +39,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - `_preflight_checks()` validates verification backends exist in registry and prompt files exist
 - CLI `on_status()` callback handles `LoopPhaseState.VERIFYING` state
 
-## [0.5.0](https://github.com/joserprieto/ralph-orchestrator/compare/v0.4.2...v0.5.0) (2026-02-09)
+## [0.5.0](https://github.com/joserprieto/ralphy-looper/compare/v0.4.2...v0.5.0) (2026-02-09)
 
 ### Added
 
@@ -61,33 +61,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 - Hexagonal architecture violation: `ralph/adapters/logging/file_logger.py` no longer imports from `ralph.app._mixin` (adapter → app layer dependency removed)
 
-## [0.4.2](https://github.com/joserprieto/ralph-orchestrator/compare/v0.4.1...v0.4.2) (2026-02-09)
+## [0.4.2](https://github.com/joserprieto/ralphy-looper/compare/v0.4.1...v0.4.2) (2026-02-09)
 
 ### Features
 
-* hardening, polish, and CI improvements (H1-H8) ([0439d5e]())
+* hardening, polish, and CI improvements (H1-H8) ([0439d5e](https://github.com/joserprieto/ralphy-looper/commit/0439d5e))
 
-## [0.4.1](https://github.com/joserprieto/ralph-orchestrator/compare/v0.4.0...v0.4.1) (2026-02-09)
+## [0.4.1](https://github.com/joserprieto/ralphy-looper/compare/v0.4.0...v0.4.1) (2026-02-09)
 
 ### Bug Fixes
 
-* exclude .semver from end-of-file-fixer hook ([f522f84](https://github.com/joserprieto/ralph-orchestrator/commit/f522f84))
-* security, correctness, and DX improvements (C1-C10) ([745c9b0](https://github.com/joserprieto/ralph-orchestrator/commit/745c9b0))
+* exclude .semver from end-of-file-fixer hook ([f522f84](https://github.com/joserprieto/ralphy-looper/commit/f522f84))
+* security, correctness, and DX improvements (C1-C10) ([745c9b0](https://github.com/joserprieto/ralphy-looper/commit/745c9b0))
 
 ### Documentation
 
-* document .semver exclusion from end-of-file-fixer hook ([abbf631](https://github.com/joserprieto/ralph-orchestrator/commit/abbf631))
+* document .semver exclusion from end-of-file-fixer hook ([abbf631](https://github.com/joserprieto/ralphy-looper/commit/abbf631))
 
-## [0.4.0](https://github.com/joserprieto/ralph-orchestrator/compare/v0.3.0...v0.4.0) (2026-02-09)
+## [0.4.0](https://github.com/joserprieto/ralphy-looper/compare/v0.3.0...v0.4.0) (2026-02-09)
 
 ### Features
 
-* async-only unification, resilience features, E2E tests ([43aeefc](https://github.com/joserprieto/ralph-orchestrator/commit/43aeefc))
-* post-review remediation — async evolution, atomic state, Faker mothers ([ecab896](https://github.com/joserprieto/ralph-orchestrator/commit/ecab896))
+* async-only unification, resilience features, E2E tests ([43aeefc](https://github.com/joserprieto/ralphy-looper/commit/43aeefc))
+* post-review remediation — async evolution, atomic state, Faker mothers ([ecab896](https://github.com/joserprieto/ralphy-looper/commit/ecab896))
 
 ### Documentation
 
-* add subagent support documentation and roadmap ([bf24bb0](https://github.com/joserprieto/ralph-orchestrator/commit/bf24bb0))
+* add subagent support documentation and roadmap ([bf24bb0](https://github.com/joserprieto/ralphy-looper/commit/bf24bb0))
 
 ## [0.3.0] - 2026-02-08
 
@@ -107,4 +107,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - 43 tests (unit + integration)
 - Project scaffolding via `ralph init`
 
-[0.3.0]: https://github.com/joserprieto/ralph-orchestrator/releases/tag/v0.3.0
+[0.3.0]: https://github.com/joserprieto/ralphy-looper/releases/tag/v0.3.0

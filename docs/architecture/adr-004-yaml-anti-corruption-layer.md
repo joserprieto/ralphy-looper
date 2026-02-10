@@ -6,7 +6,7 @@
 
 ## Context
 
-Ralph Orchestrator is configured via a YAML file (`ralph.yaml`) that users edit to define phases, backend settings, and
+Ralphy Looper is configured via a YAML file (`ralph.yaml`) that users edit to define phases, backend settings, and
 orchestration parameters. The external YAML structure is designed for human ergonomics (nested sections, optional
 fields, sensible defaults), which differs from what the internal domain logic needs (flat, validated, type-safe,
 immutable values).

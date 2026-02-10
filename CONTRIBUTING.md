@@ -1,4 +1,4 @@
-# Contributing to Ralph Orchestrator
+# Contributing to Ralphy Looper
 
 Thank you for your interest in contributing! This guide will help you get started.
 
@@ -12,8 +12,8 @@ Thank you for your interest in contributing! This guide will help you get starte
 
 ```bash
 # Clone and install
-git clone https://github.com/joserprieto/ralph-orchestrator.git
-cd ralph-orchestrator
+git clone https://github.com/joserprieto/ralphy-looper.git
+cd ralphy-looper
 poetry install
 
 # Install Node.js dependencies (for releases)

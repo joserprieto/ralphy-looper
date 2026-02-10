@@ -6,7 +6,7 @@
 
 ## Context
 
-The Ralph Orchestrator runs AI coding assistants in a loop, executing the same prompt repeatedly until the task is "
+The Ralphy Looper runs AI coding assistants in a loop, executing the same prompt repeatedly until the task is "
 done." The fundamental challenge is determining when the AI backend has successfully completed its work for a given
 phase or the entire loop.
 

@@ -1,5 +1,5 @@
 """
-Ports layer - Contract definitions for the Ralph Orchestrator.
+Ports layer - Contract definitions for the Ralphy Looper.
 
 Ports define the interfaces (Protocols) that the application layer uses
 to interact with the external world. Adapters implement these contracts.

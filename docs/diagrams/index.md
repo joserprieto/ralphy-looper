@@ -1,6 +1,6 @@
 # Architecture Diagrams
 
-Complementary diagrams for Ralph Orchestrator's architecture documentation.
+Complementary diagrams for Ralphy Looper's architecture documentation.
 Diagrams are authored in [D2](https://d2lang.com/) and [PlantUML](https://plantuml.com/),
 exported to SVG and PNG.
 Colors follow the [JRP Design System](https://joserprieto.dev) token palette.

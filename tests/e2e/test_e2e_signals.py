@@ -16,6 +16,6 @@ class TestE2ESignals:
             num_phases=2,
         )
         output, exit_code = _run_ralph_cli("run", str(config))
-        assert exit_code == 0
+        assert exit_code == 0, f"Expected exit 0, got {exit_code}. Output:\n{output}"
         # Both phases should complete
         assert "Completed" in output or "completed" in output.lower()

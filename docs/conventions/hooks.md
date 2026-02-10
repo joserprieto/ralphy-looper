@@ -1,6 +1,6 @@
 # Git Hooks
 
-Ralph Orchestrator uses [pre-commit](https://pre-commit.com/) to manage Git hooks that enforce code quality
+Ralphy Looper uses [pre-commit](https://pre-commit.com/) to manage Git hooks that enforce code quality
 automatically on every commit and push.
 
 ## Installation

@@ -12,17 +12,17 @@ The CHANGELOG uses this structure:
 
 All notable changes to this project will be documented in this file.
 
-## [0.4.0](https://github.com/user/ralph-orchestrator/compare/v0.3.0...v0.4.0) (2026-02-15)
+## [0.4.0](https://github.com/user/ralphy-looper/compare/v0.3.0...v0.4.0) (2026-02-15)
 
 ### Features
 
 * **orchestrator:** add retry logic with exponential
-  backoff ([abc1234](https://github.com/user/ralph-orchestrator/commit/abc1234))
+  backoff ([abc1234](https://github.com/user/ralphy-looper/commit/abc1234))
 
 ### Bug Fixes
 
 * **state:** prevent phase_index overflow on
-  resume ([def5678](https://github.com/user/ralph-orchestrator/commit/def5678))
+  resume ([def5678](https://github.com/user/ralphy-looper/commit/def5678))
 
 ### BREAKING CHANGES
 

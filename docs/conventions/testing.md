@@ -1,6 +1,6 @@
 # Testing Conventions
 
-This document describes the testing strategy for **ralph-orchestrator**. All contributors must follow these conventions.
+This document describes the testing strategy for **ralphy-looper**. All contributors must follow these conventions.
 See [ADR-014](../architecture/adr-014-testing-strategy.md) for the architectural decision behind this strategy.
 
 ## Testing Pyramid

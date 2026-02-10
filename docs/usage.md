@@ -1,6 +1,6 @@
 # Usage Guide
 
-Complete guide for installing, configuring, and running Ralph Orchestrator.
+Complete guide for installing, configuring, and running Ralphy Looper.
 
 ---
 
@@ -29,8 +29,8 @@ Gemini, or Codex).
 
 ```bash
 # Clone the repository
-git clone https://github.com/joserprieto/ralph-orchestrator.git
-cd ralph-orchestrator
+git clone https://github.com/joserprieto/ralphy-looper.git
+cd ralphy-looper
 
 # Install with Poetry
 poetry install
@@ -42,7 +42,7 @@ poetry run ralph version
 ### Install with pip
 
 ```bash
-pip install ralph-orchestrator
+pip install ralphy-looper
 
 # Verify installation
 ralph version
@@ -51,8 +51,8 @@ ralph version
 ### Install from source
 
 ```bash
-git clone https://github.com/joserprieto/ralph-orchestrator.git
-cd ralph-orchestrator
+git clone https://github.com/joserprieto/ralphy-looper.git
+cd ralphy-looper
 
 # Create and activate a virtual environment
 python -m venv .venv
@@ -449,7 +449,7 @@ ralph status
 Example output:
 
 ```
-Ralph Orchestrator Status
+Ralphy Looper Status
   Phase:              Main Phase (index 0)
   Iteration:          5
   Consecutive errors: 0

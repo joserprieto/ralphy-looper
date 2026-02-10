@@ -1,4 +1,4 @@
-# GitHub Configuration - Ralph Orchestrator
+# GitHub Configuration - Ralphy Looper
 
 This document describes the GitHub-specific configuration, workflows, scripts, labels,
 and templates used in this repository.

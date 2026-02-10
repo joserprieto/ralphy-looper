@@ -1,5 +1,5 @@
 # ====================================================================================
-# CI Workflow - Ralph Orchestrator
+# CI Workflow - Ralphy Looper
 # ====================================================================================
 #
 # Runs linting, type checking, and tests in parallel on every push to main and on
@@ -32,7 +32,7 @@ permissions:
   issues: write
 
 env:
-  POETRY_VERSION: "1.8.4"
+  POETRY_VERSION: "2.2.1"
 
 jobs:
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -61,9 +61,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .venv
-          key: venv-${{ runner.os }}-py3.11-${{ hashFiles('poetry.lock') }}
+          key: venv-${{ runner.os }}-py3.11-poetry${{ env.POETRY_VERSION }}-${{ hashFiles('poetry.lock') }}
           restore-keys: |
-            venv-${{ runner.os }}-py3.11-
+            venv-${{ runner.os }}-py3.11-poetry${{ env.POETRY_VERSION }}-
 
       - name: Install dependencies
         run: poetry install --no-interaction --no-root
@@ -122,9 +122,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .venv
-          key: venv-${{ runner.os }}-py3.11-${{ hashFiles('poetry.lock') }}
+          key: venv-${{ runner.os }}-py3.11-poetry${{ env.POETRY_VERSION }}-${{ hashFiles('poetry.lock') }}
           restore-keys: |
-            venv-${{ runner.os }}-py3.11-
+            venv-${{ runner.os }}-py3.11-poetry${{ env.POETRY_VERSION }}-
 
       - name: Install dependencies
         run: poetry install --no-interaction --no-root
@@ -162,9 +162,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .venv
-          key: venv-${{ runner.os }}-py${{ matrix.python-version }}-${{ hashFiles('poetry.lock') }}
+          key: venv-${{ runner.os }}-py${{ matrix.python-version }}-poetry${{ env.POETRY_VERSION }}-${{ hashFiles('poetry.lock') }}
           restore-keys: |
-            venv-${{ runner.os }}-py${{ matrix.python-version }}-
+            venv-${{ runner.os }}-py${{ matrix.python-version }}-poetry${{ env.POETRY_VERSION }}-
 
       - name: Install dependencies
         run: poetry install --no-interaction --no-root
@@ -245,6 +245,7 @@ jobs:
 
       - name: Handle lint failure
         if: >-
+          always() &&
           github.ref == 'refs/heads/main' &&
           needs.lint.result == 'failure'
         env:
@@ -254,6 +255,7 @@ jobs:
 
       - name: Handle typecheck failure
         if: >-
+          always() &&
           github.ref == 'refs/heads/main' &&
           needs.typecheck.result == 'failure'
         env:
@@ -263,6 +265,7 @@ jobs:
 
       - name: Handle shell-lint failure
         if: >-
+          always() &&
           github.ref == 'refs/heads/main' &&
           needs.shell-lint.result == 'failure'
         env:
@@ -272,6 +275,7 @@ jobs:
 
       - name: Handle test failure
         if: >-
+          always() &&
           github.ref == 'refs/heads/main' &&
           needs.test.result == 'failure'
         env:
@@ -283,6 +287,7 @@ jobs:
 
       - name: Handle lint success
         if: >-
+          always() &&
           github.ref == 'refs/heads/main' &&
           needs.lint.result == 'success'
         env:
@@ -291,6 +296,7 @@ jobs:
 
       - name: Handle typecheck success
         if: >-
+          always() &&
           github.ref == 'refs/heads/main' &&
           needs.typecheck.result == 'success'
         env:
@@ -299,6 +305,7 @@ jobs:
 
       - name: Handle shell-lint success
         if: >-
+          always() &&
           github.ref == 'refs/heads/main' &&
           needs.shell-lint.result == 'success'
         env:
@@ -307,6 +314,7 @@ jobs:
 
       - name: Handle test success
         if: >-
+          always() &&
           github.ref == 'refs/heads/main' &&
           needs.test.result == 'success'
         env:
@@ -316,7 +324,7 @@ jobs:
       # --- Upload failure artifacts ---
 
       - name: Upload failure artifacts
-        if: steps.result.outputs.overall == 'failure'
+        if: always() && steps.result.outputs.overall == 'failure'
         uses: actions/upload-artifact@v4
         with:
           name: ci-failure-context
@@ -328,7 +336,7 @@ jobs:
       # --- Final gate ---
 
       - name: Fail if any job failed
-        if: steps.result.outputs.overall == 'failure'
+        if: always() && steps.result.outputs.overall == 'failure'
         run: |
           echo "::error::CI failed. See individual job results above."
           exit 1

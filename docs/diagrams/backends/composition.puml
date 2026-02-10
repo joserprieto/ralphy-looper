@@ -1,6 +1,6 @@
 @startuml backend-composition
 !theme plain
-title Ralph Orchestrator v0.7.0 — Backend Composition (ADR-018, ADR-019, ADR-020)
+title Ralphy Looper v0.7.0 — Backend Composition (ADR-018, ADR-019, ADR-020)
 
 skinparam {
   BackgroundColor #fafcfa

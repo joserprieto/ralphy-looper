@@ -1,6 +1,6 @@
 # Release Workflow
 
-This document describes the step-by-step process for releasing a new version of ralph-orchestrator. Releases are
+This document describes the step-by-step process for releasing a new version of ralphy-looper. Releases are
 automated through the Makefile and `commit-and-tag-version`.
 
 ## Prerequisites

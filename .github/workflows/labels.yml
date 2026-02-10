@@ -1,5 +1,5 @@
 # ====================================================================================
-# Labels Sync Workflow - Ralph Orchestrator
+# Labels Sync Workflow - Ralphy Looper
 # ====================================================================================
 #
 # Synchronizes GitHub labels from .github/config/labels.json on push to main.

@@ -73,7 +73,7 @@ readonly LABEL_AUTOMATED="automated"
 
 # Repository information (used by scripts that source this file)
 # shellcheck disable=SC2034
-readonly REPO="joserprieto/ralph-orchestrator"
+readonly REPO="joserprieto/ralphy-looper"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # Validation

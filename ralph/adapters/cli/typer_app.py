@@ -156,7 +156,7 @@ def status(
     else:
         phase_display = f"All phases completed (index {state.phase_index})"
 
-    console.print("[bold]Ralph Orchestrator Status[/]")
+    console.print("[bold]Ralphy Looper Status[/]")
     console.print(f"  Phase:              {phase_display}")
     console.print(f"  Iteration:          {state.iteration}")
     console.print(f"  Consecutive errors: {state.consecutive_errors}")

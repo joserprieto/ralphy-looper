@@ -1,7 +1,7 @@
 # Semantic Versioning Strategy
 
 This project follows [Semantic Versioning 2.0.0](https://semver.org/) (SemVer). The version number communicates the
-nature of changes to consumers of the ralph-orchestrator API and CLI.
+nature of changes to consumers of the ralphy-looper API and CLI.
 
 ## Version Format
 
@@ -138,5 +138,5 @@ The CLI exposes it via:
 
 ```bash
 ralph version
-# Ralph Orchestrator v0.3.0
+# Ralphy Looper v0.3.0
 ```

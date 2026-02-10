@@ -1,11 +1,16 @@
-# Ralph Orchestrator
+# Ralphy Looper
 
-[![CI](https://github.com/joserprieto/ralph-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/joserprieto/ralph-orchestrator/actions/workflows/ci.yml)
+[![CI](https://github.com/joserprieto/ralphy-looper/actions/workflows/ci.yml/badge.svg)](https://github.com/joserprieto/ralphy-looper/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Typed](https://img.shields.io/badge/typing-strict-green.svg)](https://mypy-lang.org/)
+[![Coverage](https://img.shields.io/badge/coverage-80%25+-brightgreen.svg)](https://github.com/joserprieto/ralphy-looper/actions/workflows/ci.yml)
 
 **Run AI coding assistants in automated loops with crash recovery, health monitoring, and multi-phase orchestration.**
+
+> *"Me fail English? That's unpossible!"* — Ralph Wiggum
+
+**[Documentation](docs/usage.md)** | **[Architecture](docs/architecture/)** | **[Conventions](docs/conventions/)** | **[Roadmap](ROADMAP.md)** | **[Contributing](CONTRIBUTING.md)**
 
 Ralph solves the problem of manually babysitting AI coding sessions. Instead of watching Claude, Gemini, or Codex work and restarting them when they stall, Ralph runs them in a loop — detecting completion signals, handling errors with exponential backoff, and persisting state so you can resume after interruptions.
 
@@ -44,8 +49,8 @@ Loop completed successfully
 ## Installation
 
 ```bash
-git clone https://github.com/joserprieto/ralph-orchestrator.git
-cd ralph-orchestrator
+git clone https://github.com/joserprieto/ralphy-looper.git
+cd ralphy-looper
 poetry install
 ```
 
@@ -96,9 +101,24 @@ phases:
 
 | Backend | Command  | Default Flags                       | Prompt Mode |
 |---------|----------|-------------------------------------|-------------|
-| claude  | `claude` | `-p --dangerously-skip-permissions` | file        |
+| claude  | `claude` | `-p --dangerously-skip-permissions` | stdin       |
 | gemini  | `gemini` | `--yolo`                            | stdin       |
 | codex   | `codex`  | `--full-auto`                       | file        |
+
+### Testing Status
+
+Ralph has been primarily tested with **Claude Code** (Anthropic) as both executor and
+verification agent. Testing with other backends:
+
+| Backend | As Executor | As Verifier | Notes |
+|---------|-------------|-------------|-------|
+| Claude  | Tested      | Tested      | Primary backend. Recommended. |
+| Gemini  | Tested      | Tested      | Works well as executor and verifier. |
+| Codex   | Limited     | Not working | Produces ~32 chars output as verifier, never emits verification markers. |
+
+**Recommendation**: Use Claude Code as executor. For verification, use Claude + Gemini
+with `majority` consensus. See [ROADMAP.md](ROADMAP.md#verification-agent-compatibility)
+for Codex status.
 
 ## Exit Codes
 
@@ -141,8 +161,7 @@ ralph/
 
 </details>
 
-<details>
-<summary><strong>Documentation</strong></summary>
+## Documentation
 
 | Document                                 | Description                          |
 |------------------------------------------|--------------------------------------|
@@ -151,8 +170,6 @@ ralph/
 | [docs/conventions/](docs/conventions/)   | Development conventions              |
 | [ROADMAP.md](ROADMAP.md)                 | Planned features and known issues    |
 | [CONTRIBUTING.md](CONTRIBUTING.md)       | Contribution guidelines              |
-
-</details>
 
 ## Development
 
@@ -180,8 +197,15 @@ MIT License - see [LICENSE](LICENSE) for details.
 
 ## Acknowledgments
 
-Built with the assistance of Claude (Anthropic), Gemini (Google), and Codex (OpenAI).
+- [Geoffrey Huntley](https://ghuntley.com/ralph/) — Creator of the Ralph Wiggum technique that inspired this project
+- [Typer](https://typer.tiangolo.com/) — CLI framework
+- [Rich](https://rich.readthedocs.io/) — Terminal formatting
+- [Poetry](https://python-poetry.org/) — Dependency management and packaging
+- [PyYAML](https://pyyaml.org/) — YAML configuration parsing
 
-## Credits
+Built with the assistance of [Claude](https://www.anthropic.com/) (Anthropic),
+[Gemini](https://deepmind.google/technologies/gemini/) (Google), and
+[Codex](https://openai.com/codex/) (OpenAI).
 
-Based on the [Ralph Wiggum technique](https://ghuntley.com/ralph/) by Geoffrey Huntley.
+Claude, Gemini, and Codex are trademarks of their respective owners. This project is
+not affiliated with or endorsed by Anthropic, Google, or OpenAI.

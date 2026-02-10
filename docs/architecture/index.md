@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADRs)
 
-This directory contains Architecture Decision Records for the Ralph Orchestrator project. ADRs document significant
+This directory contains Architecture Decision Records for the Ralphy Looper project. ADRs document significant
 architectural decisions, their context, the alternatives considered, and their consequences.
 
 ## ADR Index

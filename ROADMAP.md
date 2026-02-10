@@ -1,6 +1,6 @@
 # Roadmap
 
-Development roadmap for Ralph Orchestrator.
+Development roadmap for Ralphy Looper.
 
 ## Current Version
 
@@ -20,22 +20,22 @@ Development roadmap for Ralph Orchestrator.
   - Organized by topic: `architecture/`, `backends/`, `verification/`
 - [x] ~325 tests (unit, integration, contract, E2E, smoke)
 
-### Pending Refactors (v0.7.0)
+### Refactors Completed in v0.7.0
 
-- [ ] **Composition over Inheritance** — Eliminate backend class hierarchy (ADR-018)
-  - Remove `ClaudeBackend`, `GeminiBackend`, `CodexBackend`, `_BackendMixin`, `BaseBackend`
+- [x] **Composition over Inheritance** — Eliminated backend class hierarchy (ADR-018)
+  - Removed `ClaudeBackend`, `GeminiBackend`, `CodexBackend`, `_BackendMixin`, `BaseBackend`
   - Single `SubprocessBackend` with configuration injection (name, command, flags, prompt_mode)
   - `get_backend()` factory wires configuration from registry
   - Supersedes ADR-009
-- [ ] **Strategy for Output Processing** — Replace Template Method with injected Strategy (ADR-019)
-  - Remove `_process_output_line()` hook from backend
+- [x] **Strategy for Output Processing** — Replaced Template Method with injected Strategy (ADR-019)
+  - Removed `_process_output_line()` hook from backend
   - `ClaudeStreamProcessor` as concrete Strategy class (no Port — Fowler's "Three strikes", N=1)
   - Constructor injection: `SubprocessBackend(line_processor=processor)`
   - Port extracted when second structured-output backend appears (N=2)
-- [ ] **Stream Events to Adapters Layer** — Correct hexagonal layer boundaries (ADR-020)
-  - Move Claude NDJSON types (`StreamEvent`, `TextDeltaEvent`, etc.) from `ports/` to `adapters/backends/`
-  - Keep `ExecutionMetadata` in `ports/` (genuine domain value object)
-  - `parse_stream_line()` moves with the event types it produces
+- [x] **Stream Events to Adapters Layer** — Corrected hexagonal layer boundaries (ADR-020)
+  - Moved Claude NDJSON types (`StreamEvent`, `TextDeltaEvent`, etc.) from `ports/` to `adapters/backends/`
+  - Kept `ExecutionMetadata` in `ports/` (genuine domain value object)
+  - `parse_stream_line()` moved with the event types it produces
 
 ### Completed in v0.6.0
 

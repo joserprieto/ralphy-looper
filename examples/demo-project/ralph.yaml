@@ -1,9 +1,9 @@
-# Demo Project - Ralph Orchestrator Example
+# Demo Project - Ralphy Looper Example
 version: "1.0.0"
 
 project:
   name: "demo-todo-app"
-  description: "Demo project to test Ralph Orchestrator"
+  description: "Demo project to test Ralphy Looper"
 
 orchestrator:
   max_iterations: 5

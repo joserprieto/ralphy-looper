@@ -6,7 +6,7 @@
 
 ## Context
 
-Ralph Orchestrator must support multiple AI coding assistant backends -- currently Claude CLI, Gemini CLI, and OpenAI
+Ralphy Looper must support multiple AI coding assistant backends -- currently Claude CLI, Gemini CLI, and OpenAI
 Codex CLI -- each with different executable names, command-line flags, and prompt-passing mechanisms (file argument vs.
 stdin). The differences are significant:
 

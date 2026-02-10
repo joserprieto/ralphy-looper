@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a bug to help us improve Ralph Orchestrator
+about: Report a bug to help us improve Ralphy Looper
 title: "[BUG] "
 labels: bug
 assignees: ""
@@ -26,7 +26,7 @@ A clear and concise description of what you expected to happen.
 
 - **OS**: [e.g., macOS 15.0, Ubuntu 24.04]
 - **Python version**: [e.g., 3.11.9]
-- **Ralph Orchestrator version**: [e.g., 0.3.0]
+- **Ralphy Looper version**: [e.g., 0.3.0]
 - **Installation method**: [e.g., poetry, pip]
 
 ## Additional context

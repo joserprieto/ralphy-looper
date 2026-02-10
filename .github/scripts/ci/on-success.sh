@@ -50,7 +50,7 @@ JOB_NAME="$1"
 COMMIT_SHA="${GITHUB_SHA:-unknown}"
 ACTOR="${GITHUB_ACTOR:-unknown}"
 SERVER_URL="${GITHUB_SERVER_URL:-https://github.com}"
-REPOSITORY="${GITHUB_REPOSITORY:-joserprieto/ralph-orchestrator}"
+REPOSITORY="${GITHUB_REPOSITORY:-joserprieto/ralphy-looper}"
 RUN_ID="${GITHUB_RUN_ID:-}"
 
 log_info "CI success for job: ${JOB_NAME} - checking for open failure issues..."
